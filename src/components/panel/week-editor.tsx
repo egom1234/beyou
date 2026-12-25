@@ -18,21 +18,21 @@ export function WeekEditor({ name, value, emptyLabel }: { name: string; value: {
   // An end of 00:00 means midnight at the end of the day.
   const json = JSON.stringify(rows.filter((r) => r.start && r.end).map((r) => ({ weekday: r.weekday, startMin: toMinutes(r.start), endMin: toMinutes(r.end) || 1440 })));
   return (
-    <div className="divide-y rounded border">
+    <div className="@container divide-y rounded border">
       <input type="hidden" name={name} value={json} />
       {DAYS.map((day, index) => {
         const weekday = index + 1;
         const mine = rows.filter((r) => r.weekday === weekday);
         return (
-          <div key={day} className="grid grid-cols-[minmax(0,1fr)] gap-2 p-3 sm:grid-cols-[6rem_1fr_auto] sm:items-start">
-            <p className="font-medium sm:py-2.5">{day}</p>
+          <div key={day} className="grid grid-cols-[minmax(0,1fr)] gap-2 p-3 @lg:grid-cols-[6rem_minmax(0,1fr)_auto] @lg:items-start">
+            <p className="font-medium @lg:py-2.5">{day}</p>
             <div className="space-y-2">
-              {mine.length === 0 && <p className="text-muted-foreground sm:py-2.5">{emptyLabel}</p>}
+              {mine.length === 0 && <p className="text-muted-foreground @lg:py-2.5">{emptyLabel}</p>}
               {mine.map((r) => (
                 <div key={r.key} className="flex items-center gap-2">
-                  <TextInput type="time" required aria-label={`${day}, desde`} value={r.start} onChange={(e) => update(r.key, { start: e.target.value })} className="max-w-32 px-2" />
+                  <TextInput type="time" required aria-label={`${day}, desde`} value={r.start} onChange={(e) => update(r.key, { start: e.target.value })} className="min-w-0 max-w-32 px-2" />
                   <span>a</span>
-                  <TextInput type="time" required aria-label={`${day}, hasta`} value={r.end} onChange={(e) => update(r.key, { end: e.target.value })} className="max-w-32 px-2" />
+                  <TextInput type="time" required aria-label={`${day}, hasta`} value={r.end} onChange={(e) => update(r.key, { end: e.target.value })} className="min-w-0 max-w-32 px-2" />
                   <Button type="button" variant="ghost" className="size-11 shrink-0" aria-label={`Quitar tramo del ${day.toLowerCase()}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><X aria-hidden /></Button>
                 </div>
               ))}

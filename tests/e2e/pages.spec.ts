@@ -7,7 +7,15 @@ const PATHS = [
   "", "calendario", "calendario?vista=semana", "calendario?vista=mes", "reservas?desde=2026-01-01", "reservas/nueva", "lista-espera", "cierres",
   "clientes", "servicios", "servicios/tinte-raiz", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria", "ajustes/emails", "cuenta",
 ];
+const PUBLIC = ["", "servicios", "equipo", "contacto", "aviso-legal", "privacidad", "cookies"];
 for (const [size, viewport] of Object.entries(SIZES)) {
+  for (const path of PUBLIC) {
+    test(`accessible and fits, ${size}: /${path}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/${path}`);
+      await audit(page, `w-${size}-${path || "inicio"}`);
+    });
+  }
   for (const path of PATHS) {
     test(`accessible and fits, ${size}: /admin/${path}`, async ({ page }) => {
       await page.setViewportSize(viewport);

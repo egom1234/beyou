@@ -57,6 +57,9 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - El token del enlace se deriva de `AUTH_SECRET` y el id de la cita. Si cambia el secreto, los enlaces ya enviados siguen valiendo hasta el siguiente email de esa cita
 - Sin `RESEND_API_KEY` y `EMAIL_FROM`, los emails se guardan en R2 (`outbox/`) y se leen en Ajustes > Emails
 - Cambiar de proveedor: implementar `EmailSender` en `src/lib/email/sender.ts`
+- Web pública: datos comunes con `loadSite()` y horario con `loadSchedule()`. Equipo y Galería desaparecen del menú si están vacíos
+- `site.published` (Ajustes > Web lista para el público): apagado, muestra el aviso de web en preparación y `noindex`
+- Nada de terceros sin permiso: el mapa de Google se carga solo al pulsar. Si se añaden cookies o analítica, hay que cambiar la política y pedir consentimiento
 - Cache Components desactivado: la agenda debe estar siempre al día
 
 ## Fases
@@ -65,5 +68,5 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 3. Reserva pública: hecha
 4. Panel: hecha
 5. Emails: hecha
-6. Web y SEO
+6. Web y SEO: hecha
 7. Revisión final

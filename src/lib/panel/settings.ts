@@ -52,19 +52,39 @@ export function imageType(bytes: Uint8Array): "image/webp" | "image/jpeg" | null
   return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? "image/jpeg" : null;
 }
 
-export async function addImage(db: Db, bucket: R2Bucket, actor: Actor, input: { bytes: Uint8Array; alt: string; width: number; height: number }) {
-  assertCan(actor, "settings:manage");
+type NewImage = { bytes: Uint8Array; alt: string; width: number; height: number };
+async function storeImage(bucket: R2Bucket, input: NewImage) {
   const type = imageType(input.bytes);
   if (!type || input.bytes.length > MAX_IMAGE_BYTES) throw new PanelError("La foto no es válida o pesa demasiado.");
   const alt = input.alt.trim();
   if (!alt || alt.length > 200) throw new PanelError("Describe la foto en una frase: la leen las personas ciegas y Google.");
   const id = crypto.randomUUID();
-  const [last] = await db.select({ n: max(images.sortOrder) }).from(images);
   await bucket.put(id, input.bytes, { httpMetadata: { contentType: type } });
+  return { id, key: id, alt, width: input.width, height: input.height };
+}
+
+export async function addImage(db: Db, bucket: R2Bucket, actor: Actor, input: NewImage): Promise<void> {
+  assertCan(actor, "settings:manage");
+  const [last] = await db.select({ n: max(images.sortOrder) }).from(images);
+  const image = await storeImage(bucket, input);
   await writeAll(db, [
-    db.insert(images).values({ id, key: id, alt, width: input.width, height: input.height, inGallery: true, sortOrder: (last?.n ?? 0) + 1 }),
-    audit(db, actor, "image", id, "create"),
+    db.insert(images).values({ ...image, inGallery: true, sortOrder: (last?.n ?? 0) + 1 }), audit(db, actor, "image", image.id, "create"),
   ]);
+}
+
+/** Replaces the photo of one stylist, or removes it when there is none. */
+export async function setStaffPhoto(db: Db, bucket: R2Bucket, actor: Actor, staffId: string, input: Omit<NewImage, "alt"> | null): Promise<void> {
+  assertCan(actor, "team:manage");
+  const person = await db.query.staff.findFirst({ where: eq(staff.id, staffId) });
+  if (!person) throw new PanelError("Esta ficha ya no existe.");
+  const image = input && await storeImage(bucket, { ...input, alt: person.name });
+  await writeAll(db, [
+    ...(image ? [db.insert(images).values(image)] : []),
+    db.update(staff).set({ imageId: image?.id ?? null }).where(eq(staff.id, staffId)),
+    ...(person.imageId ? [db.delete(images).where(eq(images.id, person.imageId))] : []),
+    audit(db, actor, "staff", staffId, image ? "photo" : "delete-photo"),
+  ]);
+  if (person.imageId) await bucket.delete(person.imageId);
 }
 export async function listImages(db: Db) {
   return db.select().from(images).where(eq(images.inGallery, true)).orderBy(asc(images.sortOrder));

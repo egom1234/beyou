@@ -61,6 +61,7 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 6rem; /* the header stays on screen */
   }
   body {
     @apply bg-background text-foreground;

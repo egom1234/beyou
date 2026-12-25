@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadImage } from "@/app/admin/(panel)/config-actions";
+import { uploadImage, uploadStaffPhoto } from "@/app/admin/(panel)/config-actions";
 import type { ActionResult } from "@/lib/panel/result";
 import { ActionForm } from "./action-form";
 import { Field, TextInput } from "./ui";
@@ -24,7 +24,8 @@ async function shrink(file: File) {
   return { blob, width: canvas.width, height: canvas.height };
 }
 
-export function ImageUpload() {
+/** Adds to the gallery or, given a stylist, sets their photo. */
+export function ImageUpload({ staffId }: { staffId?: string }) {
   async function upload(form: FormData): Promise<ActionResult> {
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Elige una foto." };
@@ -33,12 +34,12 @@ export function ImageUpload() {
     form.set("file", image.blob, "foto");
     form.set("width", String(image.width));
     form.set("height", String(image.height));
-    return uploadImage(form);
+    return staffId ? uploadStaffPhoto(staffId, form) : uploadImage(form);
   }
   return (
     <ActionForm action={upload} submitLabel="Subir foto" resetOnSuccess className="max-w-xl">
       <Field label="Foto"><input type="file" name="file" accept="image/*" required className="block w-full py-2 file:mr-4 file:h-11 file:rounded file:border file:border-solid file:border-border file:bg-card file:px-4" /></Field>
-      <Field label="Descripción" hint="Qué se ve, en una frase. La leen las personas ciegas y los buscadores."><TextInput name="alt" required maxLength={200} /></Field>
+      {!staffId && <Field label="Descripción" hint="Qué se ve, en una frase. La leen las personas ciegas y los buscadores."><TextInput name="alt" required maxLength={200} /></Field>}
     </ActionForm>
   );
 }

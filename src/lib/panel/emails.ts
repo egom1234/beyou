@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Db } from "@/db/client";
 import { emailLog, emailTemplates } from "@/db/schema";
 import { type Actor, assertCan } from "@/lib/auth/permissions";
+import { formatPhone } from "@/lib/booking/format";
 import { getTemplate } from "@/lib/email/queue";
 import { type EmailMessage, type EmailSender, OUTBOX } from "@/lib/email/sender";
 import { fill, type TemplateKey, TEMPLATE_KEYS, TEMPLATES, toHtml, unknownPlaceholders, type Values } from "@/lib/email/templates";
@@ -45,7 +46,7 @@ export async function sendTest(db: Db, actor: Actor, sender: EmailSender, siteUr
   const [{ subject, body }, business] = await Promise.all([getTemplate(db, key), getSettings(db, "business")]);
   const values: Values = {
     nombre: actor.name, fecha: "martes, 2 de febrero", hora: "10:00", servicios: "Corte mujer", profesional: "Profesional 1", precio: "28 €", negocio: business.name,
-    direccion: `${business.street}, ${business.postalCode} ${business.city}`, telefono: business.phone.replace("+34", ""), enlace: siteUrl,
+    direccion: `${business.street}, ${business.postalCode} ${business.city}`, telefono: formatPhone(business.phone), enlace: siteUrl,
   };
   const [log] = await db.insert(emailLog).values({ dedupeKey: `test:${crypto.randomUUID()}`, template: key, status: "sending" }).returning();
   try {

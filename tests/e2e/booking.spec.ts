@@ -11,7 +11,7 @@ test("books tint and haircut, then moves and cancels it", async ({ page }) => {
   await page.getByRole("checkbox", { name: /Tinte raíz/ }).check();
   await page.getByRole("checkbox", { name: /Corte mujer/ }).check();
   await page.getByRole("checkbox", { name: /Pelo largo/ }).check();
-  await expect(page.getByRole("note")).toContainText("prueba de alergia");
+  await expect(page.getByRole("main").getByRole("note")).toContainText("prueba de alergia");
   await audit(page, "2-servicios");
   await page.getByRole("button", { name: "Continuar" }).click();
   await heading(page, "¿Con quién?");

@@ -27,3 +27,6 @@ export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60), rest = minutes % 60;
   return [hours > 0 && `${hours} h`, rest > 0 && `${rest} min`].filter(Boolean).join(" ");
 }
+
+/** "651 735 956" for Spanish numbers; others stay as they are. */
+export const formatPhone = (phone: string) => phone.replace(/^\+34(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3");

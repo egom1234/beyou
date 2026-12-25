@@ -25,5 +25,8 @@ Sin configurar nada, no se envía ninguno: se guardan y se leen en Ajustes > Ema
 
 Una tarea programada (`triggers` en `wrangler.jsonc`) envía cada 15 minutos los recordatorios y reintenta los fallidos. En local no se ejecuta sola: `npm run test:e2e` la comprueba.
 
+## Antes de publicar la web
+En Ajustes, marca «Web lista para el público» cuando precios, horario y equipo sean reales. Hasta entonces la web avisa de que está en preparación y pide a los buscadores que no la muestren. Aviso legal, privacidad y cookies son plantillas: necesitan titular, NIF, email y revisión legal.
+
 ## Datos provisionales
 Precios, duraciones, horario y equipo son ejemplos. Faltan por confirmar el email y los dos festivos locales. Los demás festivos deben revisarse cada año con el calendario oficial.

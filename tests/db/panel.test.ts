@@ -283,3 +283,21 @@ describe("reports", () => {
     expect((await getReport(t.db, admin, addDays(DATE, 1), addDays(DATE, 1))).total).toBe(0);
   });
 });
+
+describe("staff photo", () => {
+  it("replaces and removes the stored file, and only for administrators", async () => {
+    const files = new Map<string, unknown>();
+    const bucket = { put: async (key: string, value: unknown) => { files.set(key, value); }, delete: async (key: string) => { files.delete(key); } } as unknown as R2Bucket;
+    const photo = { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0]), width: 10, height: 10 };
+    const set = (by: Actor, input: typeof photo | null) => config.setStaffPhoto(t.db, bucket, by, "profesional-1", input);
+    await expect(set(reception, photo)).rejects.toThrow("No tienes permiso");
+    await expect(set(admin, { ...photo, bytes: new Uint8Array(4) })).rejects.toThrow("no es válida");
+    await set(admin, photo);
+    await set(admin, photo);
+    const person = await t.db.query.staff.findFirst({ where: eq(staff.id, "profesional-1") });
+    expect([...files.keys()]).toEqual([person!.imageId]);
+    expect(await config.listImages(t.db)).toEqual([]);
+    await set(admin, null);
+    expect(files.size).toBe(0);
+  });
+});

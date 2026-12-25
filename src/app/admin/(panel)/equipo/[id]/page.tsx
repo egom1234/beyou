@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ActionButton, ActionForm } from "@/components/panel/action-form";
 import { ClosureForm } from "@/components/panel/closure-form";
+import { ImageUpload } from "@/components/panel/image-upload";
 import { Card, Check, Empty, Field, PageTitle, TextArea, TextInput } from "@/components/panel/ui";
 import { WeekEditor } from "@/components/panel/week-editor";
 import { getDb } from "@/db/client";
@@ -12,7 +14,7 @@ import { listServices } from "@/lib/panel/services";
 import { getSalonHours } from "@/lib/panel/settings";
 import { getStaff } from "@/lib/panel/team";
 import { deleteAbsence } from "../../agenda-actions";
-import { saveStaff } from "../../config-actions";
+import { removeStaffPhoto, saveStaff } from "../../config-actions";
 
 export const metadata: Metadata = { title: "Profesional" };
 
@@ -47,6 +49,18 @@ export default async function StaffPage({ params }: PageProps<"/admin/equipo/[id
           </fieldset>
         </ActionForm>
       </Card>
+      {person && (
+        <Card title="Foto">
+          <p className="mb-4">Sale en la página Equipo de la web. Pide antes su permiso.</p>
+          {person.imageId && (
+            <div className="mb-5">
+              <Image src={`/imagenes/${person.imageId}`} alt={`Foto de ${person.name}`} width={600} height={750} unoptimized className="mb-3 aspect-4/5 w-40 rounded object-cover" />
+              <ActionButton action={removeStaffPhoto.bind(null, person.id)} confirm="Se borrará la foto para siempre." confirmLabel="Sí, borrar">Borrar foto</ActionButton>
+            </div>
+          )}
+          <ImageUpload staffId={person.id} />
+        </Card>
+      )}
       {person && (
         <Card title="Vacaciones y ausencias">
           {person.absences.length ? (

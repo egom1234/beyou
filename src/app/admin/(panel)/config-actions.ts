@@ -105,6 +105,11 @@ const rulesForm = z.object({
   slotIntervalMin: int, minNoticeHours: z.coerce.number().min(0).max(720), maxAdvanceDays: int, cancelNoticeHours: z.coerce.number().min(0).max(720),
   confirmation: z.enum(["auto", "manual"]), allergyNotice: z.string().trim().min(1, "Escribe el aviso de alergia.").max(500),
 });
+export async function saveSite(form: FormData): Promise<ActionResult> {
+  return panelAction(async (db, actor) => config.saveSettings(db, actor, "site", z.object({
+    published: checkbox, legalName: z.string().trim().max(120), taxId: z.string().trim().max(20),
+  }).parse(fields(form))));
+}
 export async function saveRules(form: FormData): Promise<ActionResult> {
   return panelAction(async (db, actor) => {
     const v = rulesForm.parse(fields(form));
@@ -130,14 +135,24 @@ export async function deleteHoliday(date: string): Promise<ActionResult> {
 }
 
 // --- Gallery -----------------------------------------------------------------
+const photoForm = z.object({
+  file: z.instanceof(File, { message: "Elige una foto." }), width: int.min(1).max(5000), height: int.min(1).max(5000),
+}).transform(async ({ file, width, height }) => ({ bytes: new Uint8Array(await file.arrayBuffer()), width, height }));
 export async function uploadImage(form: FormData): Promise<ActionResult> {
   return panelAction(async (db, actor) => {
-    const { file, alt, width, height } = z.object({
-      file: z.instanceof(File, { message: "Elige una foto." }), alt: z.string(), width: int.min(1).max(5000), height: int.min(1).max(5000),
-    }).parse(fields(form));
-    await config.addImage(db, (await getEnv()).IMAGES_BUCKET, actor, { bytes: new Uint8Array(await file.arrayBuffer()), alt, width, height });
+    const photo = await photoForm.parseAsync(fields(form));
+    await config.addImage(db, (await getEnv()).IMAGES_BUCKET, actor, { ...photo, alt: String(form.get("alt") ?? "") });
     return { message: "Foto añadida." };
   });
+}
+export async function uploadStaffPhoto(staffId: string, form: FormData): Promise<ActionResult> {
+  return panelAction(async (db, actor) => {
+    await config.setStaffPhoto(db, (await getEnv()).IMAGES_BUCKET, actor, staffId, await photoForm.parseAsync(fields(form)));
+    return { message: "Foto guardada." };
+  });
+}
+export async function removeStaffPhoto(staffId: string): Promise<ActionResult> {
+  return panelAction(async (db, actor) => config.setStaffPhoto(db, (await getEnv()).IMAGES_BUCKET, actor, staffId, null));
 }
 export async function updateImage(id: string, form: FormData): Promise<ActionResult> {
   return panelAction((db, actor) => config.updateImage(db, actor, id, String(form.get("alt") ?? "")));

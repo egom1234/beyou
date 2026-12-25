@@ -193,6 +193,10 @@ test("admin edits services, team, settings, users and gallery", async ({ browser
   await saved();
   await page.reload();
   await heading(page, "Marta");
+  const portrait = page.locator("section", { has: page.getByRole("heading", { name: "Foto" }) });
+  await portrait.getByLabel("Foto").setInputFiles("IMG_3203.jpg");
+  await portrait.getByRole("button", { name: "Subir foto" }).click();
+  await expect(page.getByRole("img", { name: "Foto de Marta" })).toBeVisible();
   await expect(page.getByLabel("Lunes, hasta")).toHaveValue("14:00");
 
   await page.goto("/admin/ajustes");
@@ -203,6 +207,12 @@ test("admin edits services, team, settings, users and gallery", async ({ browser
   await page.getByRole("button", { name: "Guardar reservas" }).click();
   await saved();
 
+  await page.getByLabel("Titular").fill("Titular de prueba");
+  await page.getByRole("button", { name: "Guardar web" }).click();
+  await expect(page.locator("section", { hasText: "Web y datos legales" }).getByRole("status")).toBeVisible();
+  await page.goto("/aviso-legal");
+  await expect(page.getByText("Titular: Titular de prueba")).toBeVisible();
+
   await page.goto("/admin/ajustes/galeria");
   await page.getByLabel("Foto").setInputFiles("IMG_3203.jpg");
   await page.getByLabel("Descripción").fill("Logo de prueba");
@@ -211,6 +221,13 @@ test("admin edits services, team, settings, users and gallery", async ({ browser
   await expect(photo).toBeVisible();
   expect(await photo.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBe(1206);
   await audit(page, "p-galeria");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Trabajos" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Galería" }).click();
+  await heading(page, "Galería");
+  await expect(page.getByRole("img", { name: "Logo de prueba" })).toBeVisible();
+  await audit(page, "w-galeria");
+  await page.goto("/admin/ajustes/galeria");
   await page.getByRole("button", { name: "Borrar" }).click();
   await page.getByRole("button", { name: "Sí, borrar" }).click();
   await expect(photo).toHaveCount(0);

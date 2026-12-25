@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { appointmentItems, appointments, customers, emailLog, emailTemplates, staff } from "@/db/schema";
-import { formatLongDate, formatPrice, formatTime } from "@/lib/booking/format";
+import { formatLongDate, formatPhone, formatPrice, formatTime } from "@/lib/booking/format";
 import { appointmentToken, hashToken } from "@/lib/booking/token";
 import { getSettings } from "@/lib/settings";
 import { toIcs } from "./ics";
@@ -73,7 +73,7 @@ async function compose(db: Db, log: { id: string; createdAt: Date }, kind: Email
   const values: Values = {
     nombre: customer.name, fecha: formatLongDate(start), hora: formatTime(start), servicios: services, profesional: staffName,
     precio: formatPrice(appointment.priceCents, appointment.priceIsFrom), negocio: business.name, direccion: address,
-    telefono: business.phone.replace("+34", ""), enlace: await linkFor(db, appointment, config.secret, config.siteUrl),
+    telefono: formatPhone(business.phone), enlace: await linkFor(db, appointment, config.secret, config.siteUrl),
   };
   const event = {
     id: appointment.id, start, end: appointment.endAt.getTime(), title: `Cita en ${business.name}`, location: address,
