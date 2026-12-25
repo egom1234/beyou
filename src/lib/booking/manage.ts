@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { appointmentItems, appointments, auditLog, busyRanges, staff } from "@/db/schema";
+import { queueEmail } from "@/lib/email/queue";
 import { getSettings } from "@/lib/settings";
 import { findSlots } from "./availability";
 import { BookingError, fromDatabase } from "./errors";
@@ -45,6 +46,8 @@ export async function cancelByCustomer(db: Db, token: string, now = Date.now()):
     db.update(appointments).set({ status: "cancelled", cancelledAt: new Date(now), cancelledBy: "customer" })
       .where(and(eq(appointments.id, id), inArray(appointments.status, LIVE))),
     db.insert(auditLog).values({ actor: "customer", entity: "appointment", entityId: id, action: "cancel", changes: {} }),
+    queueEmail(db, id, "cancelled"),
+    queueEmail(db, id, "salon-cancelled"),
   ]);
 }
 
@@ -78,6 +81,8 @@ export async function rescheduleByCustomer(db: Db, token: string, start: number,
       db.insert(auditLog).values({
         actor: "customer", entity: "appointment", entityId: id, action: "reschedule", changes: { from: startAt.getTime(), to: start },
       }),
+      queueEmail(db, id, rules.autoConfirm ? "rescheduled" : "pending"),
+      queueEmail(db, id, "salon-moved"),
     ]);
   } catch (error) {
     throw fromDatabase(error) ?? error;

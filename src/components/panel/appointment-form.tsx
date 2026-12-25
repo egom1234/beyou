@@ -127,6 +127,7 @@ export function AppointmentForm({ catalogue, staff, initial, appointmentId }: Pr
       {editing && !replace && <Field label="Precio (€)" className="max-w-40"><TextInput name="price" inputMode="decimal" required defaultValue={initial.price} /></Field>}
       {editing && replace && <input type="hidden" name="price" value="0" />}
       <Field label="Notas internas" hint="El cliente no las ve."><TextArea name="notes" maxLength={1000} defaultValue={initial.notes} /></Field>
+      <Check name="notify" label="Avisar al cliente por email" hint={editing ? "Solo si cambian la hora, los servicios o el profesional." : "Si tiene email."} defaultChecked />
       <Feedback result={result} />
       {outside && <Check name="override" label="Guardar igualmente a esa hora" />}
       <Button size="touch" disabled={pending} className="h-11 px-5">{pending ? "Un momento…" : editing ? "Guardar cambios" : "Crear cita"}</Button>

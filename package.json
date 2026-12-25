@@ -16,7 +16,7 @@
     "admin:create": "tsx scripts/create-admin.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "test:e2e": "opennextjs-cloudflare build && playwright test",
-    "e2e:server": "rm -rf .wrangler/e2e && wrangler d1 migrations apply beyou --local --persist-to .wrangler/e2e && BEYOU_PERSIST_TO=.wrangler/e2e tsx scripts/seed.ts && wrangler dev --port 8799 --persist-to .wrangler/e2e"
+    "e2e:server": "rm -rf .wrangler/e2e && wrangler d1 migrations apply beyou --local --persist-to .wrangler/e2e && BEYOU_PERSIST_TO=.wrangler/e2e tsx scripts/seed.ts && wrangler dev --port 8799 --test-scheduled --var SITE_URL:http://localhost:8799 --var RESEND_API_KEY: --persist-to .wrangler/e2e"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",

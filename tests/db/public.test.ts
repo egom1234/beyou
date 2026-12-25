@@ -16,7 +16,7 @@ const LATE = at(10) - 23 * 3_600_000; // inside the 24 h notice
 const contact = { name: "Ana", phone: "+34612345678", email: "ana@example.com", notes: "", privacy: true as const, marketing: false };
 const selection = [{ serviceId: "corte-mujer", extraIds: [] }];
 const book = (over: Partial<PublicBooking> = {}) =>
-  createPublicBooking(t.db, { selection, staffId: "profesional-1", start: at(10), contact, ...over }, NOW);
+  createPublicBooking(t.db, "secret", { selection, staffId: "profesional-1", start: at(10), contact, ...over }, NOW);
 const only = async () => (await t.db.select().from(appointments))[0]!;
 
 beforeAll(async () => { t = await createTestDb(); });

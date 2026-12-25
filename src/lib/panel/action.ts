@@ -7,6 +7,7 @@ import { type Actor, ForbiddenError } from "@/lib/auth/permissions";
 import { dateSchema } from "@/lib/booking/contact";
 import { BookingError } from "@/lib/booking/errors";
 import { localToUtc } from "@/lib/booking/time";
+import { deliverSoon } from "@/lib/email/deliver";
 import { PanelError } from "./core";
 import type { ActionResult } from "./result";
 
@@ -20,6 +21,7 @@ export async function panelAction(run: (db: Db, actor: Actor) => Promise<{ messa
   try {
     const result = await run(await getDb(), actor);
     revalidatePath("/admin", "layout");
+    await deliverSoon();
     return { ok: true, ...result };
   } catch (error) {
     if (error instanceof z.ZodError) return { ok: false, error: [...new Set(error.issues.map((i) => i.message))].join(" ") };

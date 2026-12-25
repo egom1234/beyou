@@ -8,7 +8,9 @@ import { bookOnline } from "./book";
 import type { Contact } from "./contact";
 import { BookingError } from "./errors";
 import { loadPlan, type ServiceSelection } from "./load";
-import { createToken, hashToken } from "./token";
+import { queueEmail } from "@/lib/email/queue";
+import { getSettings } from "@/lib/settings";
+import { appointmentToken, hashToken } from "./token";
 
 const MAX_UPCOMING_PER_PHONE = 5;
 
@@ -38,7 +40,7 @@ async function customerWrites(db: Db, contact: Contact, now: number) {
 export type PublicBooking = { selection: ServiceSelection[]; staffId: string | null; start: number; contact: Contact };
 
 /** Returns the secret for the customer's link. Only its hash is stored. */
-export async function createPublicBooking(db: Db, request: PublicBooking, now = Date.now()): Promise<{ id: string; token: string }> {
+export async function createPublicBooking(db: Db, secret: string, request: PublicBooking, now = Date.now()): Promise<{ id: string; token: string }> {
   const { contact } = request;
   const [upcoming] = await db.select({ n: count() }).from(appointments)
     .innerJoin(customers, eq(customers.id, appointments.customerId))
@@ -46,15 +48,18 @@ export async function createPublicBooking(db: Db, request: PublicBooking, now = 
   if ((upcoming?.n ?? 0) >= MAX_UPCOMING_PER_PHONE) throw new BookingError("TOO_MANY");
 
   const { customerId, writes } = await customerWrites(db, contact, now);
-  const token = createToken();
-  const { id } = await bookOnline(db, {
-    customerId, selection: request.selection, staffId: request.staffId, start: request.start,
+  const id = crypto.randomUUID();
+  const [token, { autoConfirm }] = await Promise.all([appointmentToken(secret, id), getSettings(db, "booking")]);
+  await bookOnline(db, {
+    id, customerId, selection: request.selection, staffId: request.staffId, start: request.start,
     notes: contact.notes, manageTokenHash: await hashToken(token),
-    alongside: (appointmentId) => ({
+    alongside: () => ({
       before: writes(),
-      after: [db.insert(auditLog).values({
-        actor: "customer", entity: "appointment", entityId: appointmentId, action: "create", changes: { start: request.start },
-      })],
+      after: [
+        db.insert(auditLog).values({ actor: "customer", entity: "appointment", entityId: id, action: "create", changes: { start: request.start } }),
+        queueEmail(db, id, autoConfirm ? "confirmation" : "pending"),
+        queueEmail(db, id, "salon-new"),
+      ],
     }),
   }, now);
   return { id, token };

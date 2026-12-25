@@ -6,6 +6,7 @@ import { getDb } from "@/db/client";
 import { formatDuration, formatLongDate, formatPrice, formatTime } from "@/lib/booking/format";
 import { findByToken } from "@/lib/booking/manage";
 import { customerCanChange } from "@/lib/booking/policy";
+import { emailsEnabled } from "@/lib/email/deliver";
 import { getSettings } from "@/lib/settings";
 import { cancelAppointment } from "./actions";
 
@@ -20,7 +21,7 @@ const TITLES = {
 export default async function AppointmentPage({ params, searchParams }: PageProps<"/cita/[token]">) {
   const [{ token }, query] = await Promise.all([params, searchParams]);
   const db = await getDb();
-  const [found, rules, business] = await Promise.all([findByToken(db, token), getSettings(db, "booking"), getSettings(db, "business")]);
+  const [mailed, found, rules, business] = await Promise.all([emailsEnabled(), findByToken(db, token), getSettings(db, "booking"), getSettings(db, "business")]);
   if (!found) notFound();
   const { appointment, items, staffName } = found;
   const start = appointment.startAt.getTime();
@@ -33,7 +34,9 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
       {appointment.status === "pending" && <p className="mt-3 text-lg">El salón la revisará y la confirmará.</p>}
       {live && query.nueva === "1" && (
         <p role="status" className="mt-6 border-l-4 border-accent bg-card p-4">
-          Reserva recibida. Guarda el enlace de esta página: lo necesitas para cambiar o cancelar la cita.
+          {mailed
+            ? "Reserva recibida. Te enviamos un email con el enlace a esta página para cambiar o cancelar la cita. Si no llega, mira en el correo no deseado."
+            : "Reserva recibida. Guarda el enlace de esta página: lo necesitas para cambiar o cancelar la cita."}
         </p>
       )}
       <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 rounded border bg-card p-5">
@@ -48,6 +51,7 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         <dt className="text-muted-foreground">Dónde</dt>
         <dd>{business.street}, {business.postalCode} {business.city}</dd>
       </dl>
+      {live && <a href={`/cita/${token}/calendario.ics`} className="mt-4 inline-block py-2 underline underline-offset-4">Añadir a mi calendario</a>}
 
       {live && changeable && (
         <div className="mt-8">

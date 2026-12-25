@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { appointments, scheduleExceptions, settings, staff, staffAbsences } from "@/db/schema";
 import { type Actor, assertCan } from "@/lib/auth/permissions";
+import { queueEmail } from "@/lib/email/queue";
 import { getSettings } from "@/lib/settings";
 import { liveBetween } from "./agenda";
 import { audit, PanelError, type Statement, writeAll } from "./core";
@@ -52,6 +53,7 @@ export async function closePeriod(db: Db, actor: Actor, closure: Closure, decisi
       db.update(appointments).set({ status: "cancelled", cancelledAt: new Date(), cancelledBy: "salon" })
         .where(and(eq(appointments.id, a.id), inArray(appointments.status, ["pending", "confirmed", "in_progress"]))),
       audit(db, actor, "appointment", a.id, "status", { to: "cancelled", closureId: id }),
+      queueEmail(db, a.id, "cancelled"),
     ]),
   ];
   await writeAll(db, writes);

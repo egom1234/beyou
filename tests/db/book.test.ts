@@ -10,7 +10,7 @@ let t: Awaited<ReturnType<typeof createTestDb>>;
 const DATE = "2027-02-02"; // Tuesday
 const NOW = localToUtc("2027-02-01", 600);
 const request = (over: Partial<OnlineBooking> = {}): OnlineBooking => ({
-  customerId: "c1", selection: [{ serviceId: "corte-mujer", extraIds: [] }], staffId: "profesional-1",
+  id: crypto.randomUUID(), customerId: "c1", selection: [{ serviceId: "corte-mujer", extraIds: [] }], staffId: "profesional-1",
   start: localToUtc(DATE, 600), notes: "", manageTokenHash: null, ...over,
 });
 const book = (over: Partial<OnlineBooking> = {}) => bookOnline(t.db, request(over), NOW);

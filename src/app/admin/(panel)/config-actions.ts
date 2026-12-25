@@ -5,7 +5,10 @@ import { getEnv } from "@/db/client";
 import { signOut } from "@/lib/auth";
 import { dateSchema } from "@/lib/booking/contact";
 import { checkbox, eurosSchema, fields, jsonField, panelAction } from "@/lib/panel/action";
+import { emailConfig } from "@/lib/email/deliver";
+import { createSender, deleteStored } from "@/lib/email/sender";
 import * as customers from "@/lib/panel/customers";
+import * as emails from "@/lib/panel/emails";
 import type { ActionResult } from "@/lib/panel/result";
 import * as services from "@/lib/panel/services";
 import * as config from "@/lib/panel/settings";
@@ -39,7 +42,8 @@ export async function mergeCustomer(keepId: string, duplicateId: string): Promis
 }
 export async function anonymizeCustomer(id: string): Promise<ActionResult> {
   return panelAction(async (db, actor) => {
-    await customers.anonymizeCustomer(db, actor, id);
+    const emailIds = await customers.anonymizeCustomer(db, actor, id);
+    await deleteStored((await getEnv()).IMAGES_BUCKET, emailIds);
     return { redirect: "/admin/clientes" };
   });
 }
@@ -159,4 +163,18 @@ export async function changePassword(form: FormData): Promise<ActionResult> {
     users.changeOwnPassword(db, actor, String(form.get("current") ?? ""), users.passwordSchema.parse(form.get("next"))));
   if (result.ok) await signOut({ redirectTo: "/admin/login" });
   return result;
+}
+
+// --- Emails ------------------------------------------------------------------
+export async function saveEmail(key: string, form: FormData): Promise<ActionResult> {
+  return panelAction((db, actor) => emails.saveTemplate(db, actor, emails.templateKey.parse(key), emails.templateSchema.parse(fields(form))));
+}
+export async function resetEmail(key: string): Promise<ActionResult> {
+  return panelAction((db, actor) => emails.resetTemplate(db, actor, emails.templateKey.parse(key)));
+}
+export async function testEmail(key: string): Promise<ActionResult> {
+  return panelAction(async (db, actor) => {
+    const env = await getEnv();
+    await emails.sendTest(db, actor, createSender(env), emailConfig(env).siteUrl, emails.templateKey.parse(key));
+  });
 }

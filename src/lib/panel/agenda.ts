@@ -10,6 +10,7 @@ import { fromDatabase } from "@/lib/booking/errors";
 import { loadAvailability, loadPlan, type ServiceSelection } from "@/lib/booking/load";
 import { type BookingPlan, buildPlan, busyAt, spanAt } from "@/lib/booking/plan";
 import { localDate } from "@/lib/booking/time";
+import { queueEmail } from "@/lib/email/queue";
 import { audit, containsText, PanelError, type Statement, writeAll } from "./core";
 import { type CustomerInput, insertCustomer } from "./customers";
 import { NEXT_STATUSES, type Status } from "./status";
@@ -110,6 +111,8 @@ async function writeAgenda(db: Db, statements: Statement[]): Promise<void> {
 export type NewAppointment = {
   customer: { id: string } | { create: CustomerInput };
   selection: ServiceSelection[]; staffId: string; start: number; notes: string; override: boolean;
+  /** Email the customer. Nothing is sent when they have no address. */
+  notify: boolean;
 };
 export async function createAppointment(db: Db, actor: Actor, input: NewAppointment): Promise<SaveResult> {
   assertCan(actor, "agenda:all");
@@ -130,6 +133,7 @@ export async function createAppointment(db: Db, actor: Actor, input: NewAppointm
     ...itemWrites(db, plan, id),
     rangeWrites(db, plan, id, input.staffId, input.start),
     audit(db, actor, "appointment", id, "create", { start: input.start, staffId: input.staffId }),
+    ...(input.notify && input.start > Date.now() ? [queueEmail(db, id, "confirmation")] : []),
   ]);
   return { saved: true, id };
 }
@@ -139,6 +143,7 @@ export type AppointmentEdit = {
   /** New services, priced as of today. Leave out to keep the frozen ones. */
   selection?: ServiceSelection[];
   override: boolean;
+  notify: boolean;
 };
 export async function editAppointment(db: Db, actor: Actor, id: string, edit: AppointmentEdit): Promise<SaveResult> {
   const found = await getAppointment(db, actor, id);
@@ -170,6 +175,7 @@ export async function editAppointment(db: Db, actor: Actor, id: string, edit: Ap
     audit(db, actor, "appointment", id, rescheduled ? "reschedule" : "edit", rescheduled
       ? { from: appointment.startAt.getTime(), to: start, fromStaff: appointment.staffId, toStaff: staffId }
       : { priceCents }),
+    ...(rescheduled && edit.notify && start > Date.now() ? [queueEmail(db, id, "rescheduled")] : []),
   ]);
   return { saved: true, id };
 }
@@ -184,6 +190,8 @@ export async function setStatus(db: Db, actor: Actor, id: string, status: Status
       status, ...(status === "cancelled" ? { cancelledAt: new Date(), cancelledBy: "salon" as const } : {}),
     }).where(and(eq(appointments.id, id), eq(appointments.status, from))),
     audit(db, actor, "appointment", id, "status", { from, to: status }),
+    ...(status === "cancelled" && found.appointment.startAt.getTime() > Date.now() ? [queueEmail(db, id, "cancelled")] : []),
+    ...(from === "pending" && status === "confirmed" ? [queueEmail(db, id, "confirmation")] : []),
   ]);
 }
 

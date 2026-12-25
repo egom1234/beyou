@@ -50,6 +50,13 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - Auditoría de clientes: qué campos cambian, nunca sus valores
 - Buscar con `containsText()`, no con LIKE (D1 lo limita a 50 bytes)
 - Fotos: el navegador las reduce y elimina su ubicación; R2 las guarda y `/imagenes/[id]` las sirve
+- Emails: `queueEmail()` va en el mismo batch que el cambio de la cita; `deliverSoon()` los envía tras responder y nunca lanza errores. Lo que falla lo reintenta la tarea programada
+- `worker.ts` es la entrada del Worker: añade a OpenNext la tarea de cada 15 minutos, que llama a `/api/cron` con una firma de `AUTH_SECRET`
+- El recordatorio sale 24 h antes, una vez por cita y hora, y no para citas hechas con menos de un día
+- Antes de enviar se comprueba que el aviso siga siendo cierto
+- El token del enlace se deriva de `AUTH_SECRET` y el id de la cita. Si cambia el secreto, los enlaces ya enviados siguen valiendo hasta el siguiente email de esa cita
+- Sin `RESEND_API_KEY` y `EMAIL_FROM`, los emails se guardan en R2 (`outbox/`) y se leen en Ajustes > Emails
+- Cambiar de proveedor: implementar `EmailSender` en `src/lib/email/sender.ts`
 - Cache Components desactivado: la agenda debe estar siempre al día
 
 ## Fases
@@ -57,6 +64,6 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 2. Motor de disponibilidad con tests: hecha
 3. Reserva pública: hecha
 4. Panel: hecha
-5. Emails
+5. Emails: hecha
 6. Web y SEO
 7. Revisión final

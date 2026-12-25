@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { appointments, auditLog, colorFormulas, consents, customers, users, waitlist } from "@/db/schema";
+import { appointments, auditLog, colorFormulas, consents, customers, emailLog, users, waitlist } from "@/db/schema";
 import { type Actor, assertCan } from "@/lib/auth/permissions";
 import { normalizePhone } from "@/lib/booking/contact";
 import { PRIVACY_VERSION } from "@/lib/privacy";
@@ -132,13 +132,17 @@ export async function mergeCustomers(db: Db, actor: Actor, keepId: string, dupli
 }
 
 /** Right to erasure. Past appointments stay, without anything that identifies the person. */
-export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promise<void> {
+/** Returns the ids of the emails about this person, whose stored copies must go too. */
+export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promise<string[]> {
   await requireCustomer(db, actor, id);
   const [upcoming] = await db.select({ n: count() }).from(appointments).where(and(
     eq(appointments.customerId, id), gt(appointments.endAt, new Date()), inArray(appointments.status, ["pending", "confirmed", "in_progress"]),
   ));
   if (upcoming?.n) throw new PanelError("Tiene citas pendientes. Cancélalas o complétalas antes de eliminar sus datos.");
+  const theirs = inArray(emailLog.appointmentId, db.select({ id: appointments.id }).from(appointments).where(eq(appointments.customerId, id)));
+  const emails = await db.select({ id: emailLog.id }).from(emailLog).where(theirs);
   await writeAll(db, [
+    db.delete(emailLog).where(theirs),
     db.update(customers).set({ name: "Cliente eliminado", phone: null, email: null, notes: "", anonymizedAt: new Date() }).where(eq(customers.id, id)),
     db.update(appointments).set({ notes: "", internalNotes: "", manageTokenHash: null }).where(eq(appointments.customerId, id)),
     db.delete(colorFormulas).where(eq(colorFormulas.customerId, id)),
@@ -146,6 +150,7 @@ export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promi
     db.delete(waitlist).where(eq(waitlist.customerId, id)),
     audit(db, actor, "customer", id, "anonymize"),
   ]);
+  return emails.map((e) => e.id);
 }
 
 /** Everything held about one person, for access and portability requests. */

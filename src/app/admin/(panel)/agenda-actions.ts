@@ -39,7 +39,7 @@ async function agendaAction(run: SaveStep): Promise<AgendaResult> {
 const newSchema = z.object({
   customerId: z.string().max(64).optional(), name: z.string().optional(), phone: z.string().optional(), email: z.string().optional(),
   selection: jsonField(selectionSchema), staffId: z.string().min(1, "Elige profesional."), date: dateSchema, time: timeSchema,
-  notes: z.string().trim().max(1000), override: checkbox,
+  notes: z.string().trim().max(1000), override: checkbox, notify: checkbox,
 });
 export async function createAppointment(form: FormData): Promise<AgendaResult> {
   return agendaAction(async (db, actor) => {
@@ -48,7 +48,7 @@ export async function createAppointment(form: FormData): Promise<AgendaResult> {
       ? { id: v.customerId }
       : { create: customerSchema.parse({ name: v.name ?? "", phone: v.phone ?? "", email: v.email ?? "" }) };
     const result = await agenda.createAppointment(db, actor, {
-      customer, selection: v.selection, staffId: v.staffId, start: localToUtc(v.date, v.time), notes: v.notes, override: v.override,
+      customer, selection: v.selection, staffId: v.staffId, start: localToUtc(v.date, v.time), notes: v.notes, override: v.override, notify: v.notify,
     });
     return { result, message: "Cita creada.", redirect: true };
   });
@@ -56,13 +56,13 @@ export async function createAppointment(form: FormData): Promise<AgendaResult> {
 
 const editSchema = z.object({
   staffId: z.string().min(1), date: dateSchema, time: timeSchema, price: eurosSchema, notes: z.string().trim().max(1000),
-  selection: jsonField(selectionSchema.nullable()), override: checkbox,
+  selection: jsonField(selectionSchema.nullable()), override: checkbox, notify: checkbox,
 });
 export async function editAppointment(id: string, form: FormData): Promise<AgendaResult> {
   return agendaAction(async (db, actor) => {
     const v = editSchema.parse(fields(form));
     const result = await agenda.editAppointment(db, actor, id, {
-      staffId: v.staffId, start: localToUtc(v.date, v.time), internalNotes: v.notes, override: v.override,
+      staffId: v.staffId, start: localToUtc(v.date, v.time), internalNotes: v.notes, override: v.override, notify: v.notify,
       // New services bring their own price; otherwise the price typed is the agreed one.
       ...(v.selection ? { selection: v.selection } : { priceCents: v.price }),
     });
@@ -70,12 +70,12 @@ export async function editAppointment(id: string, form: FormData): Promise<Agend
   });
 }
 
-const moveSchema = z.object({ date: dateSchema, minutes: z.number().int().min(0).max(1439), staffId: z.string().max(64).nullable(), override: z.boolean() });
+const moveSchema = z.object({ date: dateSchema, minutes: z.number().int().min(0).max(1439), staffId: z.string().max(64).nullable(), override: z.boolean(), notify: z.boolean() });
 export async function moveAppointment(id: string, target: z.input<typeof moveSchema>): Promise<AgendaResult> {
   return agendaAction(async (db, actor) => {
     const v = moveSchema.parse(target);
     const result = await agenda.editAppointment(db, actor, id, {
-      start: localToUtc(v.date, v.minutes), ...(v.staffId ? { staffId: v.staffId } : {}), override: v.override,
+      start: localToUtc(v.date, v.minutes), ...(v.staffId ? { staffId: v.staffId } : {}), override: v.override, notify: v.notify,
     });
     return { result, message: "Cita movida." };
   });

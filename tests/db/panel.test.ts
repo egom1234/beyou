@@ -30,7 +30,7 @@ const contact = { name: "José Núñez", phone: "+34612345678", email: "jose@exa
 
 const create = async (over: Partial<agenda.NewAppointment> = {}, by = admin) => {
   const result = await agenda.createAppointment(t.db, by, {
-    customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(10), notes: "", override: false, ...over,
+    customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(10), notes: "", override: false, notify: false, ...over,
   });
   if (!result.saved) throw new Error(result.reason);
   return result.id;
@@ -102,8 +102,8 @@ describe("role permissions", () => {
     expect(await agenda.listAppointments(t.db, actor("stylist"), {})).toEqual([]);
     await expect(agenda.getAppointment(t.db, stylist, other)).rejects.toMatchObject(FORBIDDEN);
     await expect(agenda.setStatus(t.db, stylist, other, "completed")).rejects.toMatchObject(FORBIDDEN);
-    await expect(agenda.editAppointment(t.db, stylist, mine, { staffId: "profesional-2", override: true })).rejects.toMatchObject(FORBIDDEN);
-    await agenda.editAppointment(t.db, stylist, mine, { start: at(12), override: false });
+    await expect(agenda.editAppointment(t.db, stylist, mine, { staffId: "profesional-2", override: true, notify: false })).rejects.toMatchObject(FORBIDDEN);
+    await agenda.editAppointment(t.db, stylist, mine, { start: at(12), override: false, notify: false });
   });
 });
 
@@ -114,27 +114,27 @@ describe("agenda", () => {
     expect((await t.db.select().from(customers)).map((c) => c.name)).not.toContain("Perdida");
   });
   it("asks before booking outside hours, and never overlaps even when overridden", async () => {
-    const late = { customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(20), notes: "", override: false };
+    const late = { customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(20), notes: "", override: false, notify: false };
     expect(await agenda.createAppointment(t.db, admin, late)).toMatchObject({ saved: false });
     await create({ start: at(20), override: true });
-    await expect(create({ start: at(20.5), override: true })).rejects.toThrow("ocupado");
+    await expect(create({ start: at(20.5), override: true, notify: false })).rejects.toThrow("ocupado");
   });
   it("moves to another time and stylist, keeping price; a failed move changes nothing", async () => {
     const id = await create();
     await create({ start: at(12) });
     await t.db.update(services).set({ priceCents: 1 }).where(eq(services.id, "corte-mujer"));
-    await agenda.editAppointment(t.db, reception, id, { start: at(11), staffId: "profesional-2", override: false });
+    await agenda.editAppointment(t.db, reception, id, { start: at(11), staffId: "profesional-2", override: false, notify: false });
     await t.db.update(services).set({ priceCents: 2800 }).where(eq(services.id, "corte-mujer"));
     expect(await find(id)).toMatchObject({ startAt: new Date(at(11)), staffId: "profesional-2", priceCents: 2800 });
-    await expect(agenda.editAppointment(t.db, admin, id, { start: at(12), staffId: "profesional-1", override: true })).rejects.toThrow("ocupado");
+    await expect(agenda.editAppointment(t.db, admin, id, { start: at(12), staffId: "profesional-1", override: true, notify: false })).rejects.toThrow("ocupado");
     expect(await find(id)).toMatchObject({ startAt: new Date(at(11)), staffId: "profesional-2" });
     expect(await t.db.select().from(busyRanges).where(eq(busyRanges.appointmentId, id))).toHaveLength(1);
   });
   it("changes services and price", async () => {
     const id = await create();
-    await agenda.editAppointment(t.db, admin, id, { selection: [{ serviceId: "tinte-raiz", extraIds: [] }, ...cut], override: false });
+    await agenda.editAppointment(t.db, admin, id, { selection: [{ serviceId: "tinte-raiz", extraIds: [] }, ...cut], override: false, notify: false });
     expect(await find(id)).toMatchObject({ durationMin: 140, priceCents: 6000 });
-    await agenda.editAppointment(t.db, admin, id, { priceCents: 5500, override: false });
+    await agenda.editAppointment(t.db, admin, id, { priceCents: 5500, override: false, notify: false });
     expect(await find(id)).toMatchObject({ durationMin: 140, priceCents: 5500, priceIsFrom: false });
   });
   it("follows the allowed status changes", async () => {
@@ -145,7 +145,7 @@ describe("agenda", () => {
     const other = await create({ start: at(12) });
     await agenda.setStatus(t.db, admin, other, "cancelled");
     expect(await t.db.select().from(busyRanges)).toHaveLength(1);
-    await expect(agenda.editAppointment(t.db, admin, other, { start: at(13), override: true })).rejects.toThrow("cancelada");
+    await expect(agenda.editAppointment(t.db, admin, other, { start: at(13), override: true, notify: false })).rejects.toThrow("cancelada");
   });
   it("searches without accents and by phone", async () => {
     await create();
@@ -170,7 +170,7 @@ describe("closures", () => {
     await create({ staffId: "profesional-2" });
     const absence = { ...day(), kind: "absence" as const, staffId: "profesional-1" };
     expect((await closures.closePeriod(t.db, admin, absence, {})).saved).toBe(true);
-    expect(await agenda.createAppointment(t.db, admin, { customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(10), notes: "", override: false }))
+    expect(await agenda.createAppointment(t.db, admin, { customer: { id: "c1" }, selection: cut, staffId: "profesional-1", start: at(10), notes: "", override: false, notify: false }))
       .toMatchObject({ saved: false });
   });
   it("pausing keeps the other booking settings", async () => {
@@ -229,7 +229,7 @@ describe("configuration", () => {
       ...input, priceCents: 9900, phases: [{ kind: "active", durationMin: 90 }], extras: [{ id: null, name: "Nuevo", priceCents: 100, extraMin: 5 }], staffIds: ["profesional-1"],
     });
     expect(await catalogue.getService(t.db, admin, "corte-mujer")).toMatchObject({ priceCents: 9900, staffIds: ["profesional-1"], extras: [{ name: "Nuevo" }] });
-    await agenda.editAppointment(t.db, admin, id, { start: at(12), override: false });
+    await agenda.editAppointment(t.db, admin, id, { start: at(12), override: false, notify: false });
     expect(await find(id)).toMatchObject({ priceCents: 2800, durationMin: 45 });
     await catalogue.saveService(t.db, admin, "corte-mujer", input);
     expect((await catalogue.getService(t.db, admin, "corte-mujer"))?.priceCents).toBe(2800);

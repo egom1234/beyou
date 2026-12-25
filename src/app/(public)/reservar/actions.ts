@@ -8,6 +8,7 @@ import { BookingError, type BookingErrorCode } from "@/lib/booking/errors";
 import { loadPlan } from "@/lib/booking/load";
 import { createPublicBooking, joinWaitlist } from "@/lib/booking/public";
 import { findWeek, type Week } from "@/lib/booking/week";
+import { deliverSoon } from "@/lib/email/deliver";
 import { withinLimits } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { passesTurnstile } from "@/lib/turnstile";
@@ -53,7 +54,8 @@ export async function submitBooking(input: Submission & { start: number }): Prom
   const screened = await screen(input);
   if (!screened.ok) return screened;
   try {
-    const { token } = await createPublicBooking(screened.db, { ...booking.data, contact: screened.contact });
+    const { token } = await createPublicBooking(screened.db, (await getEnv()).AUTH_SECRET, { ...booking.data, contact: screened.contact });
+    await deliverSoon();
     return { ok: true, token };
   } catch (error) {
     if (error instanceof BookingError) return { ok: false, code: error.code };

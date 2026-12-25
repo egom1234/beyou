@@ -5,7 +5,7 @@ import { audit, heading } from "./helpers";
 const SIZES = { movil: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, escritorio: { width: 1280, height: 900 } };
 const PATHS = [
   "", "calendario", "calendario?vista=semana", "calendario?vista=mes", "reservas?desde=2026-01-01", "reservas/nueva", "lista-espera", "cierres",
-  "clientes", "servicios", "servicios/tinte-raiz", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria", "cuenta",
+  "clientes", "servicios", "servicios/tinte-raiz", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria", "ajustes/emails", "cuenta",
 ];
 for (const [size, viewport] of Object.entries(SIZES)) {
   for (const path of PATHS) {

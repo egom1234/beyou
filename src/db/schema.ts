@@ -255,10 +255,12 @@ export const emailLog = sqliteTable("email_log", {
   dedupeKey: text("dedupe_key").notNull().unique(), // stops duplicate reminders
   appointmentId: text("appointment_id").references(() => appointments.id, { onDelete: "set null" }),
   template: text("template").notNull(),
-  status: text("status", { enum: ["sending", "sent", "failed"] }).notNull(),
+  status: text("status", { enum: ["queued", "sending", "sent", "stored", "failed", "skipped"] }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: instant("next_attempt_at"), // null: nothing left to do
   error: text("error"),
   createdAt: createdAt(),
-});
+}, (t) => [index("email_log_next").on(t.nextAttemptAt), index("email_log_created").on(t.createdAt)]);
 
 export const images = sqliteTable("images", {
   id: id(),

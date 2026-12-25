@@ -10,6 +10,7 @@ import { minutesToTime } from "@/lib/panel/query";
 import { CONNECTION_ERROR } from "@/lib/panel/result";
 import { type Status, STATUS_NAMES } from "@/lib/panel/status";
 import { cn } from "@/lib/utils";
+import { Check } from "./ui";
 
 export type GridColumn = {
   key: string; title: string; href: string | null; date: string;
@@ -58,6 +59,7 @@ export function TimeGrid({ columns, entries, dayStart, dayEnd, canCreate }: Prop
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drop, setDrop] = useState<Drag | null>(null);
   const [problem, setProblem] = useState<AgendaResult | null>(null);
+  const [notify, setNotify] = useState(true);
   const [pending, startTransition] = useTransition();
 
   // On touch screens a long press picks the appointment up; from then on the page must not scroll.
@@ -118,6 +120,7 @@ export function TimeGrid({ columns, entries, dayStart, dayEnd, canCreate }: Prop
     const state = press.current;
     if (state?.moved && drag && (drag.columnKey !== state.entry.columnKey || drag.startMin !== state.entry.startMin)) {
       setDrop(drag);
+      setNotify(true);
       setProblem(null);
       dialog.current?.showModal();
     }
@@ -136,7 +139,7 @@ export function TimeGrid({ columns, entries, dayStart, dayEnd, canCreate }: Prop
     if (!drop || !column) return;
     startTransition(async () => {
       const override = problem !== null && !problem.ok && "outside" in problem;
-      const result = await moveAppointment(drop.id, { date: column.date, minutes: drop.startMin, staffId: column.staffId, override })
+      const result = await moveAppointment(drop.id, { date: column.date, minutes: drop.startMin, staffId: column.staffId, override, notify })
         .catch((): AgendaResult => ({ ok: false, error: CONNECTION_ERROR }));
       if (result.ok) dialog.current?.close();
       setProblem(result.ok ? null : result);
@@ -209,6 +212,7 @@ export function TimeGrid({ columns, entries, dayStart, dayEnd, canCreate }: Prop
             Mover a {dropEntry.customer} al {formatDay(dropColumn.date)} a las {minutesToTime(drop.startMin)}{dropColumn.staffId && dropColumn.staffId !== columns.find((c) => c.key === dropEntry.columnKey)?.staffId ? `, con ${dropColumn.title}` : ""}.
           </p>
         )}
+        <Check label="Avisar al cliente por email" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
         {problem && !problem.ok && <p role="alert" className="mt-4 border-l-4 border-destructive bg-background px-4 py-3">{problem.error}</p>}
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button type="button" variant="outline" className="h-11 px-4 text-base" onClick={() => dialog.current?.close()}>Dejar como estaba</Button>

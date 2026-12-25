@@ -5,3 +5,8 @@ AUTH_SECRET=
 # Antispam (Cloudflare Turnstile). Optional locally, required in production.
 # TURNSTILE_SITE_KEY=
 # TURNSTILE_SECRET_KEY=
+# Public address, used in email links.
+SITE_URL=http://localhost:3000
+# Emails (Resend). Without them, emails are stored and can be read in the panel.
+# RESEND_API_KEY=
+# EMAIL_FROM=Be you. <citas@tu-dominio.com>

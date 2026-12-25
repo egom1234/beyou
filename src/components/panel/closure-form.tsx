@@ -71,7 +71,7 @@ export function ClosureForm({ today, staff, staffId }: { today: string; staff: {
       {affected.length > 0 && (
         <div role="alert" className="border-l-4 border-destructive bg-background p-4">
           <p className="font-medium">Hay {affected.length === 1 ? "1 cita" : `${affected.length} citas`} en ese periodo. Decide qué hacer con cada una.</p>
-          <p className="mt-1 text-sm">Todavía no se ha guardado nada. Si cancelas, avisa tú al cliente: aún no se envían emails.</p>
+          <p className="mt-1 text-sm">Todavía no se ha guardado nada. Si cancelas, le enviaremos un email a quien tenga dirección; al resto, llámales tú.</p>
           <ul className="mt-3 divide-y">
             {affected.map((a) => (
               <li key={a.id} className="py-3">

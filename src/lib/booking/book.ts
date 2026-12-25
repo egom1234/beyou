@@ -10,6 +10,7 @@ import { busyAt, spanAt } from "./plan";
 import { localDate } from "./time";
 
 export type OnlineBooking = {
+  id: string;
   customerId: string;
   selection: ServiceSelection[];
   staffId: string | null; // null: no preference
@@ -17,7 +18,7 @@ export type OnlineBooking = {
   notes: string;
   manageTokenHash: string | null;
   /** Writes that must succeed or fail together with the booking. */
-  alongside?: (appointmentId: string) => { before: BatchItem<"sqlite">[]; after: BatchItem<"sqlite">[] };
+  alongside?: () => { before: BatchItem<"sqlite">[]; after: BatchItem<"sqlite">[] };
 };
 
 /**
@@ -35,9 +36,9 @@ export async function bookOnline(db: Db, request: OnlineBooking, now = Date.now(
     : (slot?.staffIds ?? []).filter((id) => id === request.staffId);
 
   for (const staffId of candidates) {
-    const id = crypto.randomUUID();
+    const { id } = request;
     const span = spanAt(plan, request.start);
-    const { before, after } = request.alongside?.(id) ?? { before: [], after: [] };
+    const { before, after } = request.alongside?.() ?? { before: [], after: [] };
     try {
       const statements: BatchItem<"sqlite">[] = [
         ...before,

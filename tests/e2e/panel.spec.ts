@@ -226,7 +226,7 @@ test("admin edits services, team, settings, users and gallery", async ({ browser
 });
 
 test("each role reaches only its own pages", async ({ browser }) => {
-  const adminPages = ["cierres", "servicios", "servicios/barba", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria"];
+  const adminPages = ["cierres", "servicios", "servicios/barba", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria", "ajustes/emails"];
   const sharedPages = ["clientes", "lista-espera", "reservas/nueva"];
   for (const [role, blocked] of [["reception", adminPages], ["stylist", [...adminPages, ...sharedPages]]] as const) {
     const page = await as(browser, role);

@@ -23,14 +23,14 @@ export default async function SettingsPage() {
   return (
     <>
       <PageTitle>Ajustes</PageTitle>
-      <nav aria-label="Más ajustes" className="mb-5 flex gap-6 underline underline-offset-4"><Link className="py-2" href="/admin/ajustes/usuarios">Usuarios</Link><Link className="py-2" href="/admin/ajustes/galeria">Galería</Link></nav>
+      <nav aria-label="Más ajustes" className="mb-5 flex gap-6 underline underline-offset-4"><Link className="py-2" href="/admin/ajustes/usuarios">Usuarios</Link><Link className="py-2" href="/admin/ajustes/galeria">Galería</Link><Link className="py-2" href="/admin/ajustes/emails">Emails</Link></nav>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title="Negocio">
           <ActionForm action={saveBusiness} submitLabel="Guardar negocio">
             {text("name", "Nombre")}{text("street", "Calle y número")}
             <div className="grid grid-cols-2 gap-4">{text("postalCode", "Código postal")}{text("city", "Población")}</div>
             {text("province", "Provincia")}{text("phone", "Teléfono", "Con prefijo: +34651735956")}{text("whatsapp", "WhatsApp", "Con prefijo y sin signos: 34651735956")}
-            {text("instagram", "Instagram")}{text("email", "Email", "Pendiente de confirmar por el salón.")}
+            {text("instagram", "Instagram")}{text("email", "Email", "Pendiente de confirmar. Aquí llegan los avisos de citas hechas por la web.")}
           </ActionForm>
         </Card>
         <Card title="Reservas online">

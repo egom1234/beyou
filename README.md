@@ -20,5 +20,10 @@ Reserva: http://localhost:3000/reservar. Web: http://localhost:3000. Panel: http
 ## Comprobaciones
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `npm run test:e2e` (la primera vez: `npx playwright install chromium`).
 
+## Emails
+Sin configurar nada, no se envía ninguno: se guardan y se leen en Ajustes > Emails. Para enviarlos hacen falta `RESEND_API_KEY` y `EMAIL_FROM` (con un dominio verificado en Resend), y `SITE_URL` con la dirección pública de la web.
+
+Una tarea programada (`triggers` en `wrangler.jsonc`) envía cada 15 minutos los recordatorios y reintenta los fallidos. En local no se ejecuta sola: `npm run test:e2e` la comprueba.
+
 ## Datos provisionales
 Precios, duraciones, horario y equipo son ejemplos. Faltan por confirmar el email y los dos festivos locales. Los demás festivos deben revisarse cada año con el calendario oficial.

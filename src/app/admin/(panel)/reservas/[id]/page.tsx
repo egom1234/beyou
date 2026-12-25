@@ -10,6 +10,7 @@ import { can, canAccessAgenda, ForbiddenError } from "@/lib/auth/permissions";
 import { loadCatalogue } from "@/lib/booking/catalogue";
 import { formatDuration, formatLongDate, formatPrice, formatTime } from "@/lib/booking/format";
 import { localDate, localMinutes } from "@/lib/booking/time";
+import { emailsEnabled } from "@/lib/email/deliver";
 import { getAppointment } from "@/lib/panel/agenda";
 import { minutesToTime } from "@/lib/panel/query";
 import { NEXT_STATUSES, type Status, STATUS_NAMES } from "@/lib/panel/status";
@@ -33,7 +34,7 @@ export default async function AppointmentPage({ params }: PageProps<"/admin/rese
   if (!found) notFound();
   const { appointment, customer, items, staffName, history } = found;
   const start = appointment.startAt.getTime();
-  const catalogue = await loadCatalogue(db, { panel: true });
+  const [catalogue, mailed] = await Promise.all([loadCatalogue(db, { panel: true }), emailsEnabled()]);
   const correcting = appointment.status === "completed" || appointment.status === "no_show" || appointment.status === "in_progress";
   const describe = (h: (typeof history)[number]) => {
     const status = h.changes.to as Status;
@@ -55,7 +56,7 @@ export default async function AppointmentPage({ params }: PageProps<"/admin/rese
         <div className="mt-5 flex flex-wrap gap-3">
           {NEXT_STATUSES[appointment.status].map((status) => (
             <ActionButton key={status} action={changeStatus.bind(null, id, status)} variant={["cancelled", "no_show"].includes(status) || correcting && status === "confirmed" ? "outline" : "default"}
-              {...(status === "cancelled" ? { confirm: "La hora quedará libre y no podrás recuperar la cita. Avisa tú al cliente: todavía no se envían emails.", confirmLabel: "Sí, cancelar cita" } : {})}>
+              {...(status === "cancelled" ? { confirm: `La hora quedará libre y no podrás recuperar la cita. ${customer.email && mailed ? "Avisaremos al cliente por email." : "Avisa tú al cliente: no le llegará ningún email."}`, confirmLabel: "Sí, cancelar cita" } : {})}>
               {correcting && status === "confirmed" ? "Volver a confirmada" : BUTTONS[status]}
             </ActionButton>
           ))}
