@@ -32,10 +32,10 @@ Solo la primera vez:
 
 ```bash
 npx wrangler login
-npx wrangler d1 create beyou --location weur   # copia el database_id en wrangler.jsonc
-npx wrangler r2 bucket create beyou-images
+npx wrangler d1 create beyou --jurisdiction eu  # copia el database_id en wrangler.jsonc
+npx wrangler r2 bucket create beyou-images --jurisdiction eu
 npx wrangler d1 migrations apply DB --remote
-npm run db:seed -- --remote                    # datos de ejemplo
+npm run db:seed -- --remote                    # opcional: datos de ejemplo
 npm run deploy
 npx wrangler secret put AUTH_SECRET            # uno nuevo: openssl rand -base64 32
 npx wrangler secret put SITE_URL               # https://tu-dominio
@@ -64,7 +64,7 @@ Cambiar `AUTH_SECRET` cierra todas las sesiones.
 ## Copias de seguridad
 - **Automática**: D1 permite volver a cualquier momento de los últimos 30 días (7 en el plan gratuito). Sobrescribe la base actual: `npx wrangler d1 time-travel restore beyou --timestamp=FECHA`.
 - **Propia**: `npm run backup` guarda una copia en `backups/`, fuera de git. Hazla al menos una vez al mes y con el salón cerrado: bloquea la base mientras dura. Contiene datos de clientes: guárdala cifrada y borra las antiguas.
-- **Restaurar una copia propia** en una base nueva y vacía: `npx wrangler d1 create beyou-2`, pon su nombre y su id en `wrangler.jsonc`, ejecuta `npx wrangler d1 execute beyou-2 --remote --file backups/ARCHIVO.sql` y despliega.
+- **Restaurar una copia propia** en una base nueva y vacía: `npx wrangler d1 create beyou-2 --jurisdiction eu`, pon su nombre y su id en `wrangler.jsonc`, ejecuta `npx wrangler d1 execute beyou-2 --remote --file backups/ARCHIVO.sql` y despliega.
 - Las fotos están en R2 y no entran en la copia: conserva los originales.
 
 ## Antes de publicar la web

@@ -10,12 +10,13 @@
     {
       "binding": "DB",
       "database_name": "beyou",
-      // Placeholder: replace with the id printed by `wrangler d1 create beyou`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d17daa61-e5c6-461e-8f2d-5d216510681b",
+      // Names the local copy, so it stays the same whatever the real id is.
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
   ],
-  "r2_buckets": [{ "binding": "IMAGES_BUCKET", "bucket_name": "beyou-images" }],
+  "r2_buckets": [{ "binding": "IMAGES_BUCKET", "bucket_name": "beyou-images", "jurisdiction": "eu" }],
   // Sends reminders and retries failed emails.
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }
