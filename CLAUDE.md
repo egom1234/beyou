@@ -7,7 +7,7 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 ## Comandos
 - `npm run dev`: desarrollo con D1 y R2 locales
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`: obligatorios al cerrar cada fase
-- `npm run test:e2e`: Playwright. Con `E2E_BASE_URL` prueba un servidor ya arrancado
+- `npm run test:e2e`: Playwright sobre el build de Workers, con su propia base en `.wrangler/e2e` (se borra en cada ejecución). `SCREENSHOT_DIR` guarda capturas
 - `npm run preview`: compila y ejecuta en el runtime de Workers
 - `npm run db:generate`, `db:migrate`, `db:seed`, `admin:create`
 - `npm run cf-typegen`: tras cambiar `wrangler.jsonc` o al clonar
@@ -35,12 +35,18 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - Un descanso puede caer en la espera de un tinte; un cierre o ausencia no
 - Apertura excepcional sin profesional: trabaja todo el equipo. Con profesional: solo esa persona
 - Precios y duraciones se leen siempre de la base de datos, nunca del navegador
+- El enlace del cliente (`/cita/[token]`) es un secreto: solo se guarda su hash
+- Un cliente se reutiliza solo si coinciden nombre, teléfono y email, y la web nunca edita su ficha. Los duplicados se fusionan en el panel
+- Al cambiar la cita por la web se mantienen profesional, precio y duración congelados
+- Al cambiar el texto de privacidad, actualizar `PRIVACY_VERSION`
+- Antispam: campo trampa, límite por IP y teléfono, y Turnstile si hay `TURNSTILE_SECRET_KEY`
+- Colores en `src/app/globals.css`; fuentes Bellefair y Figtree; botones táctiles con `size="touch"`
 - Cache Components desactivado: la agenda debe estar siempre al día
 
 ## Fases
 1. Base y datos: hecha
 2. Motor de disponibilidad con tests: hecha
-3. Reserva pública
+3. Reserva pública: hecha
 4. Panel
 5. Emails
 6. Web y SEO

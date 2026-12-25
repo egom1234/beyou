@@ -1,4 +1,4 @@
-export type BookingErrorCode = "INVALID_SERVICES" | "SLOT_TAKEN" | "CLOSED" | "BOOKING_PAUSED";
+export type BookingErrorCode = "INVALID_SERVICES" | "SLOT_TAKEN" | "CLOSED" | "BOOKING_PAUSED" | "TOO_LATE" | "TOO_MANY";
 
 export class BookingError extends Error {
   constructor(readonly code: BookingErrorCode) {

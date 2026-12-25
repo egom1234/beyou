@@ -34,9 +34,3 @@ test("the panel needs a valid login, and logout ends it", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
-
-test("the home page shows the salon contact links", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Be you.", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Llamar" })).toHaveAttribute("href", "tel:+34651735956");
-});

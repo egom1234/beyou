@@ -2,3 +2,6 @@
 NEXTJS_ENV=development
 # Generate with: openssl rand -base64 32
 AUTH_SECRET=
+# Antispam (Cloudflare Turnstile). Optional locally, required in production.
+# TURNSTILE_SITE_KEY=
+# TURNSTILE_SECRET_KEY=

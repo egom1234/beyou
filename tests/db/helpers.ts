@@ -5,7 +5,7 @@ import { seedStatements } from "@/db/seed-data";
 
 /** Real local D1 engine, in memory, with every migration applied. */
 export async function createTestDb({ seed = true } = {}) {
-  const proxy = await getPlatformProxy<CloudflareEnv>({ persist: false });
+  const proxy = await getPlatformProxy<CloudflareEnv>({ configPath: "tests/db/wrangler.jsonc", persist: false });
   const d1 = proxy.env.DB;
   const migrations = readdirSync("drizzle").filter((f) => f.endsWith(".sql")).sort()
     .flatMap((f) => readFileSync(`drizzle/${f}`, "utf8").split("--> statement-breakpoint"));

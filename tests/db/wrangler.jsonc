@@ -1,0 +1,6 @@
+{
+  // Only the database: tests must not depend on the build output.
+  "name": "beyou-tests",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "beyou", "database_id": "tests" }]
+}

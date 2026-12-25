@@ -1,4 +1,5 @@
 import "server-only";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { Db } from "@/db/client";
 import { appointmentItems, appointments, busyRanges } from "@/db/schema";
 import { getSettings } from "@/lib/settings";
@@ -15,6 +16,8 @@ export type OnlineBooking = {
   start: number;
   notes: string;
   manageTokenHash: string | null;
+  /** Writes that must succeed or fail together with the booking. */
+  alongside?: (appointmentId: string) => { before: BatchItem<"sqlite">[]; after: BatchItem<"sqlite">[] };
 };
 
 /**
@@ -34,8 +37,10 @@ export async function bookOnline(db: Db, request: OnlineBooking, now = Date.now(
   for (const staffId of candidates) {
     const id = crypto.randomUUID();
     const span = spanAt(plan, request.start);
+    const { before, after } = request.alongside?.(id) ?? { before: [], after: [] };
     try {
-      await db.batch([
+      const statements: BatchItem<"sqlite">[] = [
+        ...before,
         db.insert(appointments).values({
           id, customerId: request.customerId, staffId, startAt: new Date(span.start), endAt: new Date(span.end),
           status: rules.autoConfirm ? "confirmed" : "pending", scheduledBy: "online", source: "online",
@@ -46,7 +51,9 @@ export async function bookOnline(db: Db, request: OnlineBooking, now = Date.now(
         db.insert(busyRanges).values(busyAt(plan, request.start).map((r) => ({
           appointmentId: id, staffId, startAt: new Date(r.start), endAt: new Date(r.end),
         }))),
-      ]);
+        ...after,
+      ];
+      await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
       return { id, staffId };
     } catch (error) {
       const known = fromDatabase(error);

@@ -15,7 +15,7 @@ npm run admin:create             # pide nombre, email y contraseña
 npm run dev
 ```
 
-Web: http://localhost:3000. Panel: http://localhost:3000/admin.
+Reserva: http://localhost:3000/reservar. Web: http://localhost:3000. Panel: http://localhost:3000/admin.
 
 ## Comprobaciones
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `npm run test:e2e` (la primera vez: `npx playwright install chromium`).

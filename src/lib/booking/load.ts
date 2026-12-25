@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, gte, inArray, lt, lte } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lt, lte, ne } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
   busyRanges, holidays, salonHours, scheduleExceptions, serviceExtras, servicePhases, services,
@@ -37,7 +37,9 @@ export async function loadPlan(db: Db, selection: ServiceSelection[]): Promise<B
 }
 
 /** Everything needed for the dates given, for stylists who do all the services online. */
-export async function loadAvailability(db: Db, serviceIds: string[], fromDate: string, toDate: string): Promise<AvailabilityInput> {
+export async function loadAvailability(
+  db: Db, serviceIds: string[], fromDate: string, toDate: string, ignoreAppointmentId = "",
+): Promise<AvailabilityInput> {
   const from = new Date(localToUtc(fromDate, 0));
   const to = new Date(localToUtc(toDate, 1440));
   const [hours, holidayRows, exceptions, staffRows, skills, shifts, breaks, absences, busy] = await db.batch([
@@ -49,7 +51,7 @@ export async function loadAvailability(db: Db, serviceIds: string[], fromDate: s
     db.select().from(staffShifts),
     db.select().from(staffBreaks),
     db.select().from(staffAbsences).where(and(lt(staffAbsences.startAt, to), gt(staffAbsences.endAt, from))),
-    db.select().from(busyRanges).where(and(lt(busyRanges.startAt, to), gt(busyRanges.endAt, from))),
+    db.select().from(busyRanges).where(and(lt(busyRanges.startAt, to), gt(busyRanges.endAt, from), ne(busyRanges.appointmentId, ignoreAppointmentId))),
   ]);
   const toRange = (r: { startAt: Date; endAt: Date }) => ({ start: r.startAt.getTime(), end: r.endAt.getTime() });
   return {

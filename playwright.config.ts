@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Set E2E_BASE_URL to test a server that is already running (e.g. `npm run preview`).
-const external = process.env.E2E_BASE_URL;
+// Tests run on the Workers build with their own throwaway database.
+process.env.BEYOU_PERSIST_TO = ".wrangler/e2e";
+const baseURL = "http://localhost:8799";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  use: { baseURL: external ?? "http://localhost:3000", locale: "es-ES", trace: "retain-on-failure" },
+  workers: 1, // one shared agenda
+  use: { baseURL, locale: "es-ES", trace: "retain-on-failure" },
   projects: [{ name: "mobile", use: { ...devices["Pixel 7"] } }],
-  webServer: external ? undefined : { command: "npm run dev", url: "http://localhost:3000", reuseExistingServer: true },
+  webServer: { command: "npm run e2e:server", url: baseURL, timeout: 60_000 },
 });

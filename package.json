@@ -15,20 +15,27 @@
     "db:seed": "tsx scripts/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "opennextjs-cloudflare build && playwright test",
+    "e2e:server": "rm -rf .wrangler/e2e && wrangler d1 migrations apply beyou --local --persist-to .wrangler/e2e && BEYOU_PERSIST_TO=.wrangler/e2e tsx scripts/seed.ts && wrangler dev --port 8799 --persist-to .wrangler/e2e"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.96.0",
     "luxon": "^3.7.2",
     "next": "16.5.3",
     "next-auth": "^5.0.0-beta.32",
+    "radix-ui": "^1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/luxon": "^3.7.6",
@@ -38,6 +45,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
+    "shadcn": "^4.24.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "~6.0",
