@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gt, gte } from "drizzle-orm";
 import { cache } from "react";
-import { getDb, getEnv } from "@/db/client";
+import { getDb, getEnv, siteUrl } from "@/db/client";
 import { holidays, images, salonHours, scheduleExceptions, staff } from "@/db/schema";
 import { getSettings } from "./settings";
 import { type Schedule, today } from "./hours";
@@ -19,7 +19,7 @@ export const loadSite = cache(async () => {
   ]);
   const address = `${business.street}, ${business.postalCode} ${business.city}`;
   return {
-    url: env.SITE_URL.replace(/\/$/, ""), business, site, photos, address,
+    url: siteUrl(env), business, site, photos, address,
     // Made-up people are only shown while the site is a draft.
     team: people.filter((p) => !site.published || !p.provisional),
     directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${business.name} ${address}`)}`,

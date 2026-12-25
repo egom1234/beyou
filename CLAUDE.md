@@ -11,6 +11,8 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - `npx playwright test`: igual, sin recompilar. Usar solo si la app no ha cambiado desde el último build
 - `npm run preview`: compila y ejecuta en el runtime de Workers
 - `npm run db:generate`, `db:migrate`, `db:seed`, `admin:create`
+- `npm run test:turnstile`: antispam con claves de test (internet y build reciente)
+- `npm run backup`: copia de producción en `backups/`. `npm run deploy`: publica; solo si se pide
 - `npm run cf-typegen`: tras cambiar `wrangler.jsonc` o al clonar
 
 ## Convenciones
@@ -60,6 +62,10 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - Web pública: datos comunes con `loadSite()` y horario con `loadSchedule()`. Equipo y Galería desaparecen del menú si están vacíos
 - `site.published` (Ajustes > Web lista para el público): apagado, muestra el aviso de web en preparación y `noindex`
 - Nada de terceros sin permiso: el mapa de Google se carga solo al pulsar. Si se añaden cookies o analítica, hay que cambiar la política y pedir consentimiento
+- Cabeceras y CSP en `next.config.ts`: un servicio externo nuevo hay que añadirlo ahí
+- Turnstile se dibuja a mano (`turnstile.tsx`): el modo automático falla al volver al formulario, y cada respuesta vale una vez
+- El export de D1 no se restaura tal cual: `scripts/sql-dump.ts` pone antes todas las tablas
+- Requiere Workers Paid: el login usa unos 140 ms de CPU. No rebajar scrypt para evitarlo
 - Cache Components desactivado: la agenda debe estar siempre al día
 
 ## Fases
@@ -69,4 +75,4 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 4. Panel: hecha
 5. Emails: hecha
 6. Web y SEO: hecha
-7. Revisión final
+7. Revisión final: hecha

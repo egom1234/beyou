@@ -3,10 +3,11 @@ import Link from "next/link";
 import { ActionButton, ActionForm } from "@/components/panel/action-form";
 import { Card, Check, Field, PageTitle, Select, TextArea, TextInput } from "@/components/panel/ui";
 import { WeekEditor } from "@/components/panel/week-editor";
-import { getDb } from "@/db/client";
+import { getDb, getEnv } from "@/db/client";
 import { requirePage } from "@/lib/auth/actor";
 import { formatDay } from "@/lib/booking/format";
 import { localDate } from "@/lib/booking/time";
+import { emailConfigured } from "@/lib/email/sender";
 import { getSalonHours, listHolidays } from "@/lib/panel/settings";
 import { getSettings } from "@/lib/settings";
 import { deleteHoliday, saveBusiness, saveHoliday, saveHours, saveRules, saveSite } from "../config-actions";
@@ -17,7 +18,11 @@ const SCOPES = { national: "Nacional", catalonia: "Cataluña", local: "Local" };
 export default async function SettingsPage() {
   await requirePage("settings:manage");
   const db = await getDb();
-  const [business, site, rules, hours, holidays] = await Promise.all([getSettings(db, "business"), getSettings(db, "site"), getSettings(db, "booking"), getSalonHours(db), listHolidays(db)]);
+  const [env, business, site, rules, hours, holidays] = await Promise.all([getEnv(), getSettings(db, "business"), getSettings(db, "site"), getSettings(db, "booking"), getSalonHours(db), listHolidays(db)]);
+  const pending = [
+    ...(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? [] : ["Turnstile, la protección contra reservas automáticas."]),
+    ...(emailConfigured(env) ? [] : ["El envío de emails. Los clientes no reciben ninguno."]),
+  ];
   const today = localDate(new Date().getTime());
   const text = (name: keyof typeof business, label: string, hint?: string) => <Field label={label} {...(hint ? { hint } : {})}><TextInput name={name} defaultValue={business[name]} maxLength={120} /></Field>;
   return (
@@ -47,7 +52,13 @@ export default async function SettingsPage() {
         </div>
         <div className="grid min-w-0 gap-5">
           <Card title="Web y datos legales">
-            <ActionForm action={saveSite} submitLabel="Guardar web">
+              {pending.length > 0 && (
+              <div role="note" className="mb-5 border-l-4 border-destructive pl-4">
+                <p className="font-medium">Falta configurar en el servidor:</p>
+                <ul className="list-disc pl-5">{pending.map((p) => <li key={p}>{p}</li>)}</ul>
+              </div>
+            )}
+          <ActionForm action={saveSite} submitLabel="Guardar web">
               <Check name="published" label="Web lista para el público" hint="Quita el aviso de web en preparación, oculta los profesionales provisionales y permite que Google la muestre. Márcalo cuando precios, horario y equipo sean los reales." defaultChecked={site.published} />
               <Field label="Titular" hint="Persona o empresa. Sale en el aviso legal."><TextInput name="legalName" maxLength={120} defaultValue={site.legalName} /></Field>
               <Field label="NIF"><TextInput name="taxId" maxLength={20} defaultValue={site.taxId} /></Field>

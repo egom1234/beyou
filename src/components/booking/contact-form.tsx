@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import Script from "next/script";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ContactErrors, ContactInput } from "@/lib/booking/contact";
+import { Turnstile } from "./turnstile";
 
 export type ContactDraft = Omit<ContactInput, "privacy"> & { privacy: boolean };
 export const EMPTY_CONTACT: ContactDraft = { name: "", phone: "", email: "", notes: "", privacy: false, marketing: false };
@@ -79,12 +79,7 @@ export function ContactForm({ value, onChange, onSubmit, errors, pending, submit
           <span>Quiero recibir novedades y promociones (opcional).</span>
         </label>
       </div>
-      {turnstileSiteKey && (
-        <>
-          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="es" />
-        </>
-      )}
+      {turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} pending={pending} />}
       <Button type="submit" size="touch" disabled={pending} className="w-full sm:w-auto">{pending ? "Enviando…" : submitLabel}</Button>
     </form>
   );

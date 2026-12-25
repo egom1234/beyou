@@ -1,11 +1,11 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { createDb, getEnv } from "@/db/client";
+import { createDb, getEnv, siteUrl } from "@/db/client";
 import { deliverEmails, type EmailConfig } from "./queue";
 import { createSender, emailConfigured } from "./sender";
 
 export function emailConfig(env: CloudflareEnv): EmailConfig {
-  return { secret: env.AUTH_SECRET, siteUrl: env.SITE_URL.replace(/\/$/, "") };
+  return { secret: env.AUTH_SECRET, siteUrl: siteUrl(env) };
 }
 export async function emailsEnabled(): Promise<boolean> {
   return emailConfigured(await getEnv());

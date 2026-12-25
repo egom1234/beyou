@@ -50,3 +50,6 @@ cloudflare-env.d.ts
 # tests
 /test-results
 /playwright-report
+
+# database copies hold customer data
+/backups

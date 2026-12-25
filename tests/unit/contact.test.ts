@@ -20,3 +20,9 @@ it("formats prices, durations and the salon's clock", () => {
   expect(isMorning(Date.UTC(2027, 1, 2, 12, 45))).toBe(true); // 13:45 in Madrid
   expect(isMorning(Date.UTC(2027, 1, 2, 13))).toBe(false);
 });
+
+it("rejects links in the name, which appears in emails", () => {
+  const input = { phone: "612345678", email: "ana@example.com", notes: "", privacy: true as const, marketing: false };
+  for (const name of ["Mira https://example.com", "WWW.example.com"]) expect(contactSchema.safeParse({ ...input, name }).success).toBe(false);
+  expect(contactSchema.safeParse({ ...input, name: "M. Àngels O'Neill-Puig" }).success).toBe(true);
+});

@@ -12,7 +12,7 @@ export function runSql(sql: string, remote: boolean): void {
     const file = path.join(dir, "run.sql");
     writeFileSync(file, sql, { mode: 0o600 });
     const result = spawnSync(
-      "npx", ["wrangler", "d1", "execute", "beyou", ...target, "--yes", "--file", file],
+      "npx", ["wrangler", "d1", "execute", "DB", ...target, "--yes", "--file", file],
       { encoding: "utf8", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } },
     );
     if (result.status !== 0) throw new Error(result.stderr || result.stdout);

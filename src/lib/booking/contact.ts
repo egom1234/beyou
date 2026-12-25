@@ -9,7 +9,8 @@ export function normalizePhone(input: string): string | null {
 }
 
 export const contactSchema = z.object({
-  name: z.string().trim().min(2, "Escribe tu nombre.").max(80, "El nombre es demasiado largo."),
+  name: z.string().trim().min(2, "Escribe tu nombre.").max(80, "El nombre es demasiado largo.")
+    .refine((v) => !/:\/\/|www\./i.test(v), "Escribe solo tu nombre."), // it appears in emails: no links
   phone: z.string().transform((value, ctx) => {
     const phone = normalizePhone(value);
     if (phone) return phone;

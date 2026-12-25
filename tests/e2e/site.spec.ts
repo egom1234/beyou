@@ -59,3 +59,14 @@ test("search engines get full details once published", async ({ page, request })
     publish(false);
   }
 });
+
+test("pages carry security headers and nothing breaks them", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  const response = await page.goto("/reservar");
+  expect(response!.headers()).toMatchObject({ "x-content-type-options": "nosniff", "content-security-policy": expect.stringContaining("frame-ancestors 'none'") });
+  await page.goto("/contacto");
+  await page.goto("/admin/login");
+  await page.waitForLoadState("networkidle");
+  expect(problems).toEqual([]);
+});
