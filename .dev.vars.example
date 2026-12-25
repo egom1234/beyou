@@ -1,0 +1,4 @@
+# Copy to .dev.vars (never commit it). In production use `wrangler secret put NAME`.
+NEXTJS_ENV=development
+# Generate with: openssl rand -base64 32
+AUTH_SECRET=

@@ -1,0 +1,47 @@
+@AGENTS.md
+
+# Be you.
+
+Web pública, reservas online y panel para una peluquería. El nombre se escribe siempre "Be you." (sin duplicar el punto al final de una frase).
+
+## Comandos
+- `npm run dev`: desarrollo con D1 y R2 locales
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`: obligatorios al cerrar cada fase
+- `npm run test:e2e`: Playwright. Con `E2E_BASE_URL` prueba un servidor ya arrancado
+- `npm run preview`: compila y ejecuta en el runtime de Workers
+- `npm run db:generate`, `db:migrate`, `db:seed`, `admin:create`
+- `npm run cf-typegen`: tras cambiar `wrangler.jsonc` o al clonar
+
+## Convenciones
+- Interfaz en español; código y comentarios en inglés
+- Instantes en UTC (epoch ms). Horario semanal en minutos locales de Europe/Madrid. Fechas `YYYY-MM-DD`. Dinero en céntimos
+- Toda acción o carga del panel empieza con `requirePermission()`; la agenda además usa `canAccessAgenda()`
+- Validar toda entrada en servidor con Zod
+- Leer secretos y bindings con `getEnv()`, no con `process.env`
+- Migraciones ya aplicadas no se editan: se añade otra
+- El repositorio es público: ni secretos ni datos de clientes
+
+## Decisiones
+- Cloudflare: Workers (OpenNext), D1 y R2. Drizzle en lugar de Prisma. Sin Docker
+- D1 no tiene restricciones de exclusión: los triggers de `drizzle/0001_booking_guards.sql` rechazan solapes (`SLOT_TAKEN`), cierres y ausencias (`CLOSED`) y pausa (`BOOKING_PAUSED`)
+- D1 no tiene transacciones interactivas: cita y tramos se escriben juntos con `db.batch()`, que es atómico
+- `scheduled_by = 'online'` aplica cierres; `'panel'` permite saltarlos de forma consciente. Un cierre siempre gana a una apertura
+- Al mover una cita, borrar sus `busy_ranges`, actualizarla e insertar los nuevos en el mismo batch
+- Sesión JWT, pero rol, estado y `session_version` se leen de la base de datos en cada petición
+- Un solo profesional por cita. Las citas pendientes ocupan hueco
+- Motor en `src/lib/booking`: `plan`, `ranges`, `availability` y `policy` son puros; `load` y `book` usan la base de datos
+- Los huecos parten de la hora de apertura y avanzan en minutos reales (cambio de hora seguro)
+- El margen de limpieza se aplica una vez, al final, con el mayor de los servicios combinados, y debe caber en el turno
+- Un descanso puede caer en la espera de un tinte; un cierre o ausencia no
+- Apertura excepcional sin profesional: trabaja todo el equipo. Con profesional: solo esa persona
+- Precios y duraciones se leen siempre de la base de datos, nunca del navegador
+- Cache Components desactivado: la agenda debe estar siempre al día
+
+## Fases
+1. Base y datos: hecha
+2. Motor de disponibilidad con tests: hecha
+3. Reserva pública
+4. Panel
+5. Emails
+6. Web y SEO
+7. Revisión final
