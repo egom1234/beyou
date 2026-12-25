@@ -244,7 +244,7 @@ test("admin edits services, team, settings, users and gallery", async ({ browser
 
 test("each role reaches only its own pages", async ({ browser }) => {
   const adminPages = ["cierres", "servicios", "servicios/barba", "equipo", "equipo/profesional-1", "informes", "ajustes", "ajustes/usuarios", "ajustes/galeria", "ajustes/emails"];
-  const sharedPages = ["clientes", "lista-espera", "reservas/nueva"];
+  const sharedPages = ["clientes", "lista-espera", "eventos", "reservas/nueva"];
   for (const [role, blocked] of [["reception", adminPages], ["stylist", [...adminPages, ...sharedPages]]] as const) {
     const page = await as(browser, role);
     for (const path of blocked) {
@@ -271,4 +271,43 @@ test("changing your password signs you out", async ({ browser }) => {
   await page.getByRole("button", { name: "Cambiar contraseña" }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
   await page.context().close();
+});
+
+test("a wedding request reaches the panel and is answered", async ({ page, browser }) => {
+  await page.goto("/contacto");
+  await page.getByRole("link", { name: "Contarnos tu evento" }).click();
+  await heading(page, "Bodas y eventos");
+  await page.getByLabel(/Personas/).fill("muchas");
+  await page.getByRole("button", { name: "Enviar petición" }).click();
+  await expect(page.getByText("Elige el tipo de evento.")).toBeVisible();
+  await expect(page.getByText("Escribe un número, por ejemplo 4.")).toBeVisible();
+  await expect(page.getByText("Escribe tu nombre.")).toBeVisible();
+  await expect(page.getByLabel("Tipo de evento")).toBeFocused();
+  await audit(page, "w-eventos-errores");
+
+  await page.getByLabel("Tipo de evento").selectOption("Boda");
+  await page.getByLabel(/Fecha/).fill("2030-06-15");
+  await page.getByLabel(/Personas/).fill("5");
+  await page.getByLabel(/Lugar/).fill("Masía de prueba");
+  await page.getByLabel(/Cuéntanos/).fill("Novia y cuatro invitadas");
+  await fillContact(page, "Nora Novia", "613000009");
+  await page.getByRole("button", { name: "Enviar petición" }).click();
+  await expect(page.getByRole("heading", { name: "Hemos recibido tu petición" })).toBeFocused();
+  await audit(page, "w-eventos-enviado");
+
+  const panel = await as(browser, "reception");
+  await panel.goto("/admin");
+  await expect(panel.getByText("Hay 1 petición de evento sin responder.")).toBeVisible();
+  await panel.getByRole("link", { name: "Ver eventos" }).click();
+  await heading(panel, "Eventos");
+  const row = panel.getByRole("listitem").filter({ hasText: "Nora Novia" });
+  await expect(row).toContainText("Boda, sábado, 15 de junio de 2030 (sin responder)");
+  await expect(row).toContainText("5 personas, en Masía de prueba");
+  await audit(panel, "p-eventos");
+  await row.getByRole("button", { name: "Ya he contactado" }).click();
+  await expect(row).toContainText("(contactado)");
+  await row.getByRole("button", { name: "Aceptado" }).click();
+  await expect(panel.getByText("No hay peticiones pendientes.")).toBeVisible();
+  await expect(panel.getByText("Peticiones terminadas (1)")).toBeVisible();
+  await panel.context().close();
 });

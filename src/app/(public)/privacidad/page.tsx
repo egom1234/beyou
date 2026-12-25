@@ -13,11 +13,11 @@ export default async function PrivacyPage() {
       <h2>Quién trata tus datos</h2>
       <Holder site={site} />
       <h2>Qué datos pedimos y para qué</h2>
-      <p>Nombre, teléfono, email y las notas que quieras añadir. Los usamos para gestionar tu cita o tu petición en la lista de espera, y para enviarte los avisos sobre ella. No nos envíes datos de salud.</p>
+      <p>Nombre, teléfono, email y las notas que quieras añadir. Los usamos para gestionar tu cita o tu petición en la lista de espera, y para enviarte los avisos sobre ella. Si nos escribes por una boda u otro evento, también pedimos el tipo de evento y, si quieres, la fecha, el lugar y cuántas personas sois, para responderte. No nos envíes datos de salud.</p>
       <p>Solo te enviaremos novedades si marcas esa casilla. Puedes retirar ese permiso cuando quieras.</p>
       <p>Para evitar abusos, guardamos durante poco tiempo un registro de intentos de reserva.</p>
       <h2>Base legal y conservación</h2>
-      <p>Tratamos los datos de la cita para prestarte el servicio que pides, las novedades con tu consentimiento y los registros de seguridad por nuestro interés legítimo en proteger la web. Plazo de conservación de tu ficha: [pendiente].</p>
+      <p>Tratamos los datos de la cita o del evento para prestarte el servicio que pides o responder a tu petición, las novedades con tu consentimiento y los registros de seguridad por nuestro interés legítimo en proteger la web. Plazo de conservación de tu ficha: [pendiente].</p>
       <h2>Quién más los recibe</h2>
       <p>Cloudflare aloja la web y sus datos, y Resend envía los emails. Pueden tratar datos fuera de la Unión Europea; garantías aplicables: [pendiente]. No vendemos tus datos.</p>
       <h2>Tus derechos</h2>

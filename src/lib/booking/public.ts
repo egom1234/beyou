@@ -18,7 +18,7 @@ const MAX_UPCOMING_PER_PHONE = 5;
  * Reuses a customer only when name, phone and email all match, and never edits the
  * stored record: anyone can type somebody else's phone. Staff merge duplicates.
  */
-async function customerWrites(db: Db, contact: Contact, now: number) {
+export async function customerWrites(db: Db, contact: Contact, now: number) {
   const existing = await db.query.customers.findFirst({
     where: and(
       eq(customers.phone, contact.phone), eq(customers.email, contact.email),

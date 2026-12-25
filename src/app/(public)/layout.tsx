@@ -24,6 +24,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
     { href: "/servicios", label: "Servicios" },
     ...(team.length ? [{ href: "/equipo", label: "Equipo" }] : []),
     ...(photos.length ? [{ href: "/galeria", label: "Galería" }] : []),
+    { href: "/eventos", label: "Eventos" },
     { href: "/contacto", label: "Contacto" },
   ];
   return (
@@ -33,7 +34,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
       </a>
       {!site.published && <p role="note" className="bg-primary px-5 py-2 text-center text-sm text-primary-foreground">Web en preparación. Precios, horario y equipo son ejemplos.</p>}
       <header className="sticky top-0 z-30 border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-x-3 px-5 md:h-20 md:gap-x-10">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-x-3 px-5 md:h-20 md:gap-x-6 lg:gap-x-10">
           <Link href="/" className="mr-auto py-3"><Logo className="h-6 w-auto md:h-7" /></Link>
           <div className="max-md:order-last"><SiteNav links={nav} /></div>
           <Button asChild size="touch" className="h-11 px-5"><Link href="/reservar">Reservar</Link></Button>

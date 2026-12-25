@@ -59,6 +59,16 @@ export default async function HomePage() {
       )}
 
       <section className="border-t">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-end justify-between gap-6 px-5 py-16">
+          <div>
+            <h2 className="text-4xl">Bodas y eventos</h2>
+            <p className="mt-4 max-w-md text-lg">Bodas, ceremonias, comuniones y otras celebraciones. Cuéntanos la fecha y cuántas personas sois.</p>
+          </div>
+          <Button asChild size="touch" variant="outline"><Link href="/eventos">Contarnos tu evento</Link></Button>
+        </div>
+      </section>
+
+      <section className="border-t">
         <div className="mx-auto grid w-full max-w-5xl gap-10 px-5 py-16 sm:grid-cols-2">
           <div>
             <h2 className="text-4xl">Dónde estamos</h2>

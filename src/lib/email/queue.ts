@@ -1,9 +1,10 @@
 import "server-only";
 import { and, asc, eq, gt, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { appointmentItems, appointments, customers, emailLog, emailTemplates, staff } from "@/db/schema";
-import { formatLongDate, formatPhone, formatPrice, formatTime } from "@/lib/booking/format";
+import { appointmentItems, appointments, customers, emailLog, emailTemplates, eventRequests, staff } from "@/db/schema";
+import { formatFullDay, formatLongDate, formatPhone, formatPrice, formatTime } from "@/lib/booking/format";
 import { appointmentToken, hashToken } from "@/lib/booking/token";
+import { EVENT_NAMES } from "@/lib/events";
 import { getSettings } from "@/lib/settings";
 import { toIcs } from "./ics";
 import type { EmailMessage, EmailSender } from "./sender";
@@ -17,6 +18,13 @@ export function queueEmail(db: Db, appointmentId: string, kind: EmailKind, versi
   return db.insert(emailLog).values({
     dedupeKey: `${appointmentId}:${kind}:${version}`, appointmentId, template: kind, status: "queued", nextAttemptAt: new Date(),
   }).onConflictDoNothing();
+}
+
+/** Tells the salon about a wedding or event. Add it to the batch that saves the request. */
+export function queueEventNotice(db: Db, eventRequestId: string) {
+  return db.insert(emailLog).values({
+    dedupeKey: `${eventRequestId}:salon-event`, eventRequestId, template: "salon-event", status: "queued", nextAttemptAt: new Date(),
+  });
 }
 
 async function loadContext(db: Db, appointmentId: string) {
@@ -53,6 +61,30 @@ async function linkFor(db: Db, appointment: Context["appointment"], secret: stri
 
 export type EmailConfig = { secret: string; siteUrl: string };
 
+/** Notices for the salon are plain text without placeholders. */
+const noticeHtml = (text: string, name: string, siteUrl: string) => toHtml(text, { negocio: name } as Values, siteUrl);
+
+async function composeEventNotice(db: Db, logId: string, requestId: string, { siteUrl }: EmailConfig): Promise<EmailMessage | null> {
+  const [[row], business] = await Promise.all([
+    db.select({ event: eventRequests, customer: customers }).from(eventRequests)
+      .innerJoin(customers, eq(customers.id, eventRequests.customerId)).where(eq(eventRequests.id, requestId)),
+    getSettings(db, "business"),
+  ]);
+  if (!row || !business.email) return null;
+  const { event, customer } = row;
+  const date = event.eventDate ? formatFullDay(event.eventDate) : "fecha por decidir";
+  const text = [
+    SALON_NOTICES["salon-event"],
+    [`${EVENT_NAMES[event.kind]}, ${date}`, event.place && `Lugar: ${event.place}`, event.people && `Personas: ${event.people}`].filter(Boolean).join("\n"),
+    [customer.name, customer.phone, customer.email].filter(Boolean).join("\n"),
+    event.message, `${siteUrl}/admin/eventos`,
+  ].filter(Boolean).join("\n\n");
+  return {
+    id: logId, to: business.email, subject: `${EVENT_NAMES[event.kind]}: ${customer.name}, ${date}`, text, html: noticeHtml(text, business.name, siteUrl),
+    ...(customer.email ? { replyTo: customer.email } : {}),
+  };
+}
+
 async function compose(db: Db, log: { id: string; createdAt: Date }, kind: EmailKind, context: Context, config: EmailConfig): Promise<EmailMessage | null> {
   const { appointment, customer, staffName, items } = context;
   const business = await getSettings(db, "business");
@@ -64,8 +96,7 @@ async function compose(db: Db, log: { id: string; createdAt: Date }, kind: Email
     if (!business.email) return null;
     const title = SALON_NOTICES[kind as SalonNotice];
     const text = `${title}\n\n${customer.name}\n${formatLongDate(start)}, ${formatTime(start)}\n${services}\nCon ${staffName}\n${customer.phone ?? ""}${appointment.notes ? `\nNota: ${appointment.notes}` : ""}\n\n${config.siteUrl}/admin/reservas/${appointment.id}`;
-    const plain = { negocio: business.name } as Values;
-    return { id: log.id, to: business.email, subject: `${title}: ${customer.name}, ${formatLongDate(start)}, ${formatTime(start)}`, text, html: toHtml(text, plain, config.siteUrl) };
+    return { id: log.id, to: business.email, subject: `${title}: ${customer.name}, ${formatLongDate(start)}, ${formatTime(start)}`, text, html: noticeHtml(text, business.name, config.siteUrl) };
   }
 
   if (!customer.email) return null;
@@ -99,7 +130,8 @@ export async function deliverEmails(db: Db, sender: EmailSender, config: EmailCo
     try {
       const kind = log.template as EmailKind;
       const context = log.appointmentId ? await loadContext(db, log.appointmentId) : null;
-      const message = context && !outdated(kind, context, now) ? await compose(db, log, kind, context, config) : null;
+      const message = log.eventRequestId ? await composeEventNotice(db, id, log.eventRequestId, config)
+        : context && !outdated(kind, context, now) ? await compose(db, log, kind, context, config) : null;
       if (message) await sender.send(message);
       await db.update(emailLog).set({ status: message ? sender.outcome : "skipped", nextAttemptAt: null, error: null }).where(eq(emailLog.id, id));
     } catch (error) {

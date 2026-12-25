@@ -12,6 +12,7 @@ import { loadAvailability } from "@/lib/booking/load";
 import { subtract } from "@/lib/booking/ranges";
 import { localDate, localToUtc, MINUTE } from "@/lib/booking/time";
 import { listAppointments } from "@/lib/panel/agenda";
+import { listEvents } from "@/lib/panel/events";
 import { getSettings } from "@/lib/settings";
 import { togglePause } from "./agenda-actions";
 
@@ -21,12 +22,13 @@ export default async function DashboardPage() {
   const now = new Date().getTime();
   const today = localDate(now);
   const [from, to] = [localToUtc(today, 0), localToUtc(today, 1440)];
-  const [entries, pending, next, availability, rules] = await Promise.all([
+  const [entries, pending, next, availability, rules, events] = await Promise.all([
     listAppointments(db, actor, { from, to, hideCancelled: true }),
     listAppointments(db, actor, { from: now, status: "pending", limit: 20 }),
     listAppointments(db, actor, { from: to, hideCancelled: true, limit: 5 }),
     loadAvailability(db, null, today, today),
     getSettings(db, "booking"),
+    can(actor.role, "agenda:all") ? listEvents(db, actor, { onlyNew: true }) : [],
   ]);
   const income = entries.filter((a) => a.status !== "no_show").reduce((sum, a) => sum + a.priceCents, 0);
   const free = availability.staff.filter((s) => can(actor.role, "agenda:all") || s.id === actor.staffId).map((s) => ({
@@ -44,6 +46,12 @@ export default async function DashboardPage() {
         <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 border-l-4 border-destructive bg-card p-4">
           <p>Las reservas online están en pausa.</p>
           {can(actor.role, "closures:manage") && <ActionButton action={togglePause.bind(null, false)}>Reactivar</ActionButton>}
+        </div>
+      )}
+      {events.length > 0 && (
+        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 border-l-4 border-accent bg-card p-4">
+          <p>{events.length === 1 ? "Hay 1 petición de evento sin responder." : `Hay ${events.length} peticiones de eventos sin responder.`}</p>
+          <Button asChild variant="outline" className="h-11 px-4 text-base"><Link href="/admin/eventos">Ver eventos</Link></Button>
         </div>
       )}
       <p className="mb-6 text-lg">

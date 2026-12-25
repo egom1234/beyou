@@ -13,6 +13,7 @@ const LINKS: { href: string; label: string; needs: Permission }[] = [
   { href: "/admin/calendario", label: "Calendario", needs: "agenda:own" },
   { href: "/admin/reservas", label: "Reservas", needs: "agenda:own" },
   { href: "/admin/lista-espera", label: "Lista de espera", needs: "agenda:all" },
+  { href: "/admin/eventos", label: "Eventos", needs: "agenda:all" },
   { href: "/admin/cierres", label: "Abrir y cerrar", needs: "closures:manage" },
   { href: "/admin/clientes", label: "Clientes", needs: "customers:manage" },
   { href: "/admin/servicios", label: "Servicios", needs: "services:manage" },

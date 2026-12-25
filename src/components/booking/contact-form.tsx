@@ -20,10 +20,11 @@ type Props = {
   pending: boolean;
   submitLabel: string;
   turnstileSiteKey: string | null;
+  notesLabel?: string;
   children?: ReactNode;
 };
 
-export function ContactForm({ value, onChange, onSubmit, errors, pending, submitLabel, turnstileSiteKey, children }: Props) {
+export function ContactForm({ value, onChange, onSubmit, errors, pending, submitLabel, turnstileSiteKey, notesLabel = "Notas (opcional)", children }: Props) {
   const set = <K extends keyof ContactDraft>(key: K, next: ContactDraft[K]) => onChange({ ...value, [key]: next });
   const field = (key: "name" | "phone" | "email" | "notes") => ({
     id: key, name: key, value: value[key], "aria-invalid": Boolean(errors[key]), "aria-describedby": errors[key] ? `${key}-error` : undefined,
@@ -61,7 +62,7 @@ export function ContactForm({ value, onChange, onSubmit, errors, pending, submit
         {error("email")}
       </div>
       <div>
-        <label htmlFor="notes" className="font-medium">Notas (opcional)</label>
+        <label htmlFor="notes" className="font-medium">{notesLabel}</label>
         <Textarea {...field("notes")} maxLength={500} rows={3} className="mt-1.5 bg-card md:text-base" />
         {error("notes")}
       </div>

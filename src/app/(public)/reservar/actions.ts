@@ -1,20 +1,18 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb, getEnv } from "@/db/client";
-import { type ContactErrors, contactErrors, type ContactInput, contactSchema, dateSchema, selectionSchema } from "@/lib/booking/contact";
+import { type ContactErrors, dateSchema, selectionSchema } from "@/lib/booking/contact";
 import { BookingError, type BookingErrorCode } from "@/lib/booking/errors";
 import { loadPlan } from "@/lib/booking/load";
 import { createPublicBooking, joinWaitlist } from "@/lib/booking/public";
+import { screen, type Screened } from "@/lib/booking/screen";
 import { findWeek, type Week } from "@/lib/booking/week";
 import { deliverSoon } from "@/lib/email/deliver";
-import { withinLimits } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
-import { passesTurnstile } from "@/lib/turnstile";
 
 export type Choice = { selection: { serviceId: string; extraIds: string[] }[]; staffId: string | null };
-export type Submission = Choice & { contact: ContactInput; website: string; turnstile: string };
+type Submission = Choice & Screened;
 type Failure = { ok: false; code: BookingErrorCode | "INVALID" | "SPAM"; errors?: ContactErrors };
 
 const choice = { selection: selectionSchema, staffId: z.string().max(64).nullable() };
@@ -34,18 +32,6 @@ export async function getWeek(input: Choice & { from: string | null }): Promise<
     if (error instanceof BookingError) return null;
     throw error;
   }
-}
-
-/** Validates contact details, then checks for spam. */
-async function screen(input: Submission) {
-  const contact = contactSchema.safeParse(input.contact);
-  if (!contact.success) return { ok: false, code: "INVALID", errors: contactErrors(contact.error) } as const;
-  const ip = (await headers()).get("cf-connecting-ip") ?? "local";
-  const db = await getDb();
-  const human = input.website === "" // hidden field that only bots fill in
-    && await withinLimits(db, [[`booking-ip:${ip}`, 15]])
-    && await passesTurnstile((await getEnv()).TURNSTILE_SECRET_KEY, String(input.turnstile), ip);
-  return human ? { ok: true, contact: contact.data, db } as const : { ok: false, code: "SPAM" } as const;
 }
 
 export async function submitBooking(input: Submission & { start: number }): Promise<Failure | { ok: true; token: string }> {

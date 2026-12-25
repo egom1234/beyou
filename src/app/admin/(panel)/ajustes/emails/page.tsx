@@ -54,6 +54,7 @@ export default async function EmailsPage() {
                 {l.error && <p className="text-sm text-destructive">{l.error}{l.nextAttemptAt ? ". Se volverá a intentar." : ". No se volverá a intentar."}</p>}
                 <p className="flex gap-4 text-sm underline underline-offset-4">
                   {l.appointmentId && <Link className="py-1" href={`/admin/reservas/${l.appointmentId}`}>Ver cita</Link>}
+                  {l.eventRequestId && <Link className="py-1" href="/admin/eventos">Ver eventos</Link>}
                   {l.status === "stored" && <Link className="py-1" href={`/admin/ajustes/emails/${l.id}`}>Leer email</Link>}
                 </p>
               </li>

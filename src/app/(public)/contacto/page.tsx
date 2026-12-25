@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SalonMap } from "@/components/site/map";
 import { PageHeader, Shell } from "@/components/site/page";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,13 @@ export default async function ContactPage() {
           )}
         </section>
       </div>
+      <section className="mt-16 flex flex-wrap items-center justify-between gap-5 border-y py-8">
+        <div>
+          <h2 className="text-3xl">Bodas y eventos</h2>
+          <p className="mt-2">Bodas, ceremonias, comuniones y otras celebraciones.</p>
+        </div>
+        <Button asChild size="touch" variant="outline"><Link href="/eventos">Contarnos tu evento</Link></Button>
+      </section>
       <section className="mt-16">
         <h2 className="text-3xl">Cómo llegar</h2>
         <address className="mt-4 text-lg not-italic">{address}</address>

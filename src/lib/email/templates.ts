@@ -30,7 +30,10 @@ export type TemplateKey = keyof typeof TEMPLATES;
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES) as TemplateKey[];
 
 /** Notices for the salon about what customers do online. Their text is fixed. */
-export const SALON_NOTICES = { "salon-new": "Cita nueva por la web", "salon-moved": "Cita cambiada por la web", "salon-cancelled": "Cita cancelada por la web" } as const;
+export const SALON_NOTICES = {
+  "salon-new": "Cita nueva por la web", "salon-moved": "Cita cambiada por la web", "salon-cancelled": "Cita cancelada por la web",
+  "salon-event": "Petición de evento por la web",
+} as const;
 export type SalonNotice = keyof typeof SALON_NOTICES;
 export type EmailKind = TemplateKey | SalonNotice;
 

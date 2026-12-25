@@ -6,5 +6,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const { url, site, team, photos } = await loadSite();
   if (!site.published) return [];
-  return ["", "/servicios", ...(team.length ? ["/equipo"] : []), ...(photos.length ? ["/galeria"] : []), "/contacto", "/reservar"].map((path) => ({ url: `${url}${path}` }));
+  return ["", "/servicios", ...(team.length ? ["/equipo"] : []), ...(photos.length ? ["/galeria"] : []), "/eventos", "/contacto", "/reservar"].map((path) => ({ url: `${url}${path}` }));
 }

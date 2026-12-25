@@ -237,6 +237,22 @@ export const waitlist = sqliteTable("waitlist", {
   createdAt: createdAt(),
 }, (t) => [index("waitlist_status").on(t.status, t.fromDate)]);
 
+export const EVENT_KINDS = ["wedding", "ceremony", "communion", "other"] as const;
+export const EVENT_STATUSES = ["new", "contacted", "booked", "closed"] as const;
+
+/** Weddings and other events: a request to be called back, not an appointment. */
+export const eventRequests = sqliteTable("event_requests", {
+  id: id(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: EVENT_KINDS }).notNull(),
+  eventDate: text("event_date"), // null: not decided yet
+  place: text("place").notNull().default(""),
+  people: integer("people"),
+  message: text("message").notNull().default(""),
+  status: text("status", { enum: EVENT_STATUSES }).notNull().default("new"),
+  createdAt: createdAt(),
+}, (t) => [index("event_requests_status").on(t.status, t.createdAt), index("event_requests_customer").on(t.customerId)]);
+
 // --- System -----------------------------------------------------------------
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
@@ -254,6 +270,7 @@ export const emailLog = sqliteTable("email_log", {
   id: id(),
   dedupeKey: text("dedupe_key").notNull().unique(), // stops duplicate reminders
   appointmentId: text("appointment_id").references(() => appointments.id, { onDelete: "set null" }),
+  eventRequestId: text("event_request_id").references(() => eventRequests.id, { onDelete: "set null" }),
   template: text("template").notNull(),
   status: text("status", { enum: ["queued", "sending", "sent", "stored", "failed", "skipped"] }).notNull(),
   attempts: integer("attempts").notNull().default(0),

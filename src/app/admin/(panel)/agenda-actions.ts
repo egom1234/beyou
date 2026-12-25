@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { type Db, getDb } from "@/db/client";
-import { APPOINTMENT_STATUSES } from "@/db/schema";
+import { APPOINTMENT_STATUSES, EVENT_STATUSES } from "@/db/schema";
 import { requirePermission } from "@/lib/auth/actor";
 import type { Actor } from "@/lib/auth/permissions";
 import { dateSchema, selectionSchema } from "@/lib/booking/contact";
@@ -14,6 +14,7 @@ import { checkbox, eurosSchema, fields, instantSchema, jsonField, panelAction, t
 import * as agenda from "@/lib/panel/agenda";
 import { type Affected, closePeriod, openPeriod, removeAbsence, removeException, setPaused } from "@/lib/panel/closures";
 import { customerSchema, searchCustomers } from "@/lib/panel/customers";
+import { type EventStatus, setEventStatus } from "@/lib/panel/events";
 import type { ActionResult } from "@/lib/panel/result";
 import { setWaitlistStatus } from "@/lib/panel/settings";
 import type { Status } from "@/lib/panel/status";
@@ -142,4 +143,7 @@ export async function deleteAbsence(id: string): Promise<ActionResult> {
 }
 export async function changeWaitlist(id: string, status: "waiting" | "contacted" | "booked" | "closed"): Promise<ActionResult> {
   return panelAction((db, actor) => setWaitlistStatus(db, actor, id, z.enum(["waiting", "contacted", "booked", "closed"]).parse(status)));
+}
+export async function changeEvent(id: string, status: EventStatus): Promise<ActionResult> {
+  return panelAction((db, actor) => setEventStatus(db, actor, id, z.enum(EVENT_STATUSES).parse(status)));
 }

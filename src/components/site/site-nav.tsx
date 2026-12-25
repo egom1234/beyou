@@ -13,7 +13,7 @@ export function SiteNav({ links }: { links: { href: string; label: string }[] })
   ));
   return (
     <>
-      <nav aria-label="Principal" className="hidden md:block"><ul className="flex gap-8">{items}</ul></nav>
+      <nav aria-label="Principal" className="hidden md:block"><ul className="flex gap-5 lg:gap-8">{items}</ul></nav>
       {/* The key closes the menu after navigating. */}
       <details key={path} className="md:hidden">
         <summary className="flex size-11 cursor-pointer list-none items-center justify-center [&::-webkit-details-marker]:hidden">

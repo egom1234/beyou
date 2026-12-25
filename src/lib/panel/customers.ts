@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { appointments, auditLog, colorFormulas, consents, customers, emailLog, users, waitlist } from "@/db/schema";
+import { appointments, auditLog, colorFormulas, consents, customers, emailLog, eventRequests, users, waitlist } from "@/db/schema";
 import { type Actor, assertCan } from "@/lib/auth/permissions";
 import { normalizePhone } from "@/lib/booking/contact";
 import { PRIVACY_VERSION } from "@/lib/privacy";
@@ -122,6 +122,7 @@ export async function mergeCustomers(db: Db, actor: Actor, keepId: string, dupli
     db.update(consents).set({ customerId: keepId }).where(eq(consents.customerId, duplicateId)),
     db.update(colorFormulas).set({ customerId: keepId }).where(eq(colorFormulas.customerId, duplicateId)),
     db.update(waitlist).set({ customerId: keepId }).where(eq(waitlist.customerId, duplicateId)),
+    db.update(eventRequests).set({ customerId: keepId }).where(eq(eventRequests.customerId, duplicateId)),
     db.update(customers).set({
       phone: keep.phone ?? duplicate.phone, email: keep.email ?? duplicate.email,
       notes: [keep.notes, duplicate.notes].filter(Boolean).join("\n"),
@@ -139,7 +140,10 @@ export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promi
     eq(appointments.customerId, id), gt(appointments.endAt, new Date()), inArray(appointments.status, ["pending", "confirmed", "in_progress"]),
   ));
   if (upcoming?.n) throw new PanelError("Tiene citas pendientes. Cancélalas o complétalas antes de eliminar sus datos.");
-  const theirs = inArray(emailLog.appointmentId, db.select({ id: appointments.id }).from(appointments).where(eq(appointments.customerId, id)));
+  const theirs = or(
+    inArray(emailLog.appointmentId, db.select({ id: appointments.id }).from(appointments).where(eq(appointments.customerId, id))),
+    inArray(emailLog.eventRequestId, db.select({ id: eventRequests.id }).from(eventRequests).where(eq(eventRequests.customerId, id))),
+  );
   const emails = await db.select({ id: emailLog.id }).from(emailLog).where(theirs);
   await writeAll(db, [
     db.delete(emailLog).where(theirs),
@@ -148,6 +152,7 @@ export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promi
     db.delete(colorFormulas).where(eq(colorFormulas.customerId, id)),
     db.delete(consents).where(eq(consents.customerId, id)),
     db.delete(waitlist).where(eq(waitlist.customerId, id)),
+    db.delete(eventRequests).where(eq(eventRequests.customerId, id)),
     audit(db, actor, "customer", id, "anonymize"),
   ]);
   return emails.map((e) => e.id);
@@ -156,7 +161,7 @@ export async function anonymizeCustomer(db: Db, actor: Actor, id: string): Promi
 /** Everything held about one person, for access and portability requests. */
 export async function exportCustomer(db: Db, actor: Actor, id: string) {
   const customer = await requireCustomer(db, actor, id);
-  const [visits, given, formulas, waiting] = await db.batch([
+  const [visits, given, formulas, waiting, events] = await db.batch([
     db.select({
       startAt: appointments.startAt, status: appointments.status, priceCents: appointments.priceCents,
       notes: appointments.notes, internalNotes: appointments.internalNotes,
@@ -165,9 +170,10 @@ export async function exportCustomer(db: Db, actor: Actor, id: string) {
     db.select().from(consents).where(eq(consents.customerId, id)),
     db.select({ formula: colorFormulas.formula, createdAt: colorFormulas.createdAt }).from(colorFormulas).where(eq(colorFormulas.customerId, id)),
     db.select().from(waitlist).where(eq(waitlist.customerId, id)),
+    db.select().from(eventRequests).where(eq(eventRequests.customerId, id)),
     db.insert(auditLog).values({ actor: "user", userId: actor.id, entity: "customer", entityId: id, action: "export", changes: {} }),
   ]);
-  return { customer, appointments: visits, consents: given, colorFormulas: formulas, waitlist: waiting };
+  return { customer, appointments: visits, consents: given, colorFormulas: formulas, waitlist: waiting, eventRequests: events };
 }
 
 /** Quotes a CSV cell and stops spreadsheets from running it as a formula. */

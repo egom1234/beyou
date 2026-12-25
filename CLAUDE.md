@@ -54,6 +54,8 @@ Web pública, reservas online y panel para una peluquería. El nombre se escribe
 - Fotos: el navegador las reduce y elimina su ubicación; R2 las guarda y `/imagenes/[id]` las sirve
 - Emails: `queueEmail()` va en el mismo batch que el cambio de la cita; `deliverSoon()` los envía tras responder y nunca lanza errores. Lo que falla lo reintenta la tarea programada
 - `worker.ts` es la entrada del Worker: añade a OpenNext la tarea de cada 15 minutos, que llama a `/api/cron` con una firma de `AUTH_SECRET`
+- Bodas y eventos (`/eventos`): petición de contacto en `event_requests`, no una cita; no ocupa agenda. Se gestiona en Panel > Eventos
+- Todo formulario público pasa por `screen()` (`src/lib/booking/screen.ts`)
 - El recordatorio sale 24 h antes, una vez por cita y hora, y no para citas hechas con menos de un día
 - Antes de enviar se comprueba que el aviso siga siendo cierto
 - El token del enlace se deriva de `AUTH_SECRET` y el id de la cita. Si cambia el secreto, los enlaces ya enviados siguen valiendo hasta el siguiente email de esa cita

@@ -2,6 +2,7 @@
 const timeZone = "Europe/Madrid";
 const time = new Intl.DateTimeFormat("es-ES", { timeZone, hour: "2-digit", minute: "2-digit" });
 const longDate = new Intl.DateTimeFormat("es-ES", { timeZone, weekday: "long", day: "numeric", month: "long" });
+const fullDate = new Intl.DateTimeFormat("es-ES", { timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const weekday = new Intl.DateTimeFormat("es-ES", { timeZone, weekday: "short" });
 const month = new Intl.DateTimeFormat("es-ES", { timeZone, month: "long", year: "numeric" });
 const hour = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", hourCycle: "h23" });
@@ -12,6 +13,8 @@ const dayInstant = (date: string) => new Date(`${date}T12:00:00Z`);
 export const formatTime = (instant: number) => time.format(instant);
 export const formatLongDate = (instant: number) => longDate.format(instant);
 export const formatDay = (date: string) => longDate.format(dayInstant(date));
+/** With the year, for dates that may be far away. */
+export const formatFullDay = (date: string) => fullDate.format(dayInstant(date));
 export const formatWeekday = (date: string) => weekday.format(dayInstant(date)).replace(".", "");
 export const formatMonth = (date: string) => month.format(dayInstant(date));
 export const isMorning = (instant: number) => Number(hour.format(instant)) < 14;

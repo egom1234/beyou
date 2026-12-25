@@ -8,6 +8,7 @@ import { verifyPassword } from "@/lib/auth/password";
 import { addDays, localDate, localToUtc, weekdayOf } from "@/lib/booking/time";
 import * as agenda from "@/lib/panel/agenda";
 import * as closures from "@/lib/panel/closures";
+import * as events from "@/lib/panel/events";
 import * as people from "@/lib/panel/customers";
 import { getReport } from "@/lib/panel/reports";
 import * as catalogue from "@/lib/panel/services";
@@ -65,6 +66,8 @@ describe("role permissions", () => {
     ["marketing", (a) => people.setMarketing(t.db, a, "c1", true)],
     ["add a formula", (a) => people.addFormula(t.db, a, "c1", "7.1")],
     ["create an appointment", (a) => create({}, a)],
+    ["read event requests", (a) => events.listEvents(t.db, a)],
+    ["answer an event request", (a) => events.setEventStatus(t.db, a, "x", "contacted")],
     ["read the waiting list", (a) => config.listWaitlist(t.db, a)],
   ];
   const adminOnly: [string, (a: Actor) => Promise<unknown>][] = [
