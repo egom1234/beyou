@@ -1,0 +1,1 @@
+ALTER TABLE `customers` DROP COLUMN `merged_into_id`;

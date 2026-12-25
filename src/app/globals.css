@@ -68,6 +68,9 @@
   h1, h2, h3 {
     @apply font-heading text-balance;
   }
+  fieldset {
+    @apply min-w-0; /* browsers default to min-content, which overflows on phones */
+  }
   button:not(:disabled), label:has(input) {
     cursor: pointer;
   }

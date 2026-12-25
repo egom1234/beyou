@@ -146,7 +146,6 @@ export const customers = sqliteTable("customers", {
   phone: text("phone"), // E.164
   email: text("email"),
   notes: text("notes").notNull().default(""),
-  mergedIntoId: text("merged_into_id"),
   anonymizedAt: instant("anonymized_at"),
   createdAt: createdAt(),
 }, (t) => [index("customers_phone").on(t.phone), index("customers_email").on(t.email)]);

@@ -80,3 +80,21 @@ export function rankByLoad(input: AvailabilityInput, staffIds: string[], date: s
     .filter((b) => overlaps(b, day)).reduce((sum, b) => sum + b.end - b.start, 0);
   return [...staffIds].sort((a, b) => load(a) - load(b));
 }
+
+/** Whether a booking respects hours, breaks, closures and absences, ignoring other bookings. */
+export function fitsSchedule(input: AvailabilityInput, plan: BookingPlan, staffId: string, start: number): boolean {
+  const staff = input.staff.find((s) => s.id === staffId);
+  if (!staff) return false;
+  const { presence, working } = dayWindows(input, { ...staff, busy: [] }, localDate(start));
+  return fitsInside(spanAt(plan, start), presence) && busyAt(plan, start).every((range) => fitsInside(range, working));
+}
+
+/** When a stylist can work on a date, before any booking. */
+export function workingRanges(input: AvailabilityInput, staff: StaffSchedule, date: string): Range[] {
+  const { open, working } = dayWindows(input, { ...staff, busy: [] }, date);
+  return working.flatMap((w) => open.map((o) => ({ start: Math.max(w.start, o.start), end: Math.min(w.end, o.end) })))
+    .filter((r) => r.start < r.end).sort((a, b) => a.start - b.start);
+}
+export function workingMinutes(input: AvailabilityInput, staff: StaffSchedule, date: string): number {
+  return workingRanges(input, staff, date).reduce((sum, r) => sum + r.end - r.start, 0) / MINUTE;
+}

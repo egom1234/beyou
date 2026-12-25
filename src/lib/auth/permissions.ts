@@ -23,3 +23,17 @@ export function canAccessAgenda(actor: Pick<Actor, "role" | "staffId">, staffId:
   if (can(actor.role, "agenda:all")) return true;
   return can(actor.role, "agenda:own") && actor.staffId !== null && actor.staffId === staffId;
 }
+
+export class ForbiddenError extends Error {
+  constructor() {
+    super("No tienes permiso para hacer esto.");
+    this.name = "ForbiddenError";
+  }
+}
+
+export function assertCan(actor: Actor, permission: Permission): void {
+  if (!can(actor.role, permission)) throw new ForbiddenError();
+}
+export function assertAgenda(actor: Actor, staffId: string): void {
+  if (!canAccessAgenda(actor, staffId)) throw new ForbiddenError();
+}

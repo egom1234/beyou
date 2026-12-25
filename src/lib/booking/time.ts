@@ -23,3 +23,9 @@ export function weekdayOf(date: string): number {
 export function addDays(date: string, days: number): string {
   return DateTime.fromISO(date, { zone: ZONE }).plus({ days }).toISODate()!;
 }
+
+/** Wall-clock minutes from midnight in Madrid. */
+export function localMinutes(instant: number): number {
+  const time = DateTime.fromMillis(instant, { zone: ZONE });
+  return time.hour * 60 + time.minute;
+}

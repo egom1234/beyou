@@ -36,9 +36,12 @@ export async function loadPlan(db: Db, selection: ServiceSelection[]): Promise<B
   }));
 }
 
-/** Everything needed for the dates given, for stylists who do all the services online. */
+/**
+ * Everything needed for the dates given, for stylists who do all the services online.
+ * With serviceIds null (the panel) it includes every active stylist.
+ */
 export async function loadAvailability(
-  db: Db, serviceIds: string[], fromDate: string, toDate: string, ignoreAppointmentId = "",
+  db: Db, serviceIds: string[] | null, fromDate: string, toDate: string, ignoreAppointmentId = "",
 ): Promise<AvailabilityInput> {
   const from = new Date(localToUtc(fromDate, 0));
   const to = new Date(localToUtc(toDate, 1440));
@@ -46,8 +49,8 @@ export async function loadAvailability(
     db.select().from(salonHours),
     db.select().from(holidays).where(and(gte(holidays.date, fromDate), lte(holidays.date, toDate), eq(holidays.closed, true))),
     db.select().from(scheduleExceptions).where(and(lt(scheduleExceptions.startAt, to), gt(scheduleExceptions.endAt, from))),
-    db.select().from(staff).where(and(eq(staff.active, true), eq(staff.onlineBookable, true))).orderBy(asc(staff.sortOrder), asc(staff.id)),
-    db.select().from(staffServices).where(inArray(staffServices.serviceId, serviceIds)),
+    db.select().from(staff).where(and(eq(staff.active, true), serviceIds ? eq(staff.onlineBookable, true) : undefined)).orderBy(asc(staff.sortOrder), asc(staff.id)),
+    db.select().from(staffServices).where(inArray(staffServices.serviceId, serviceIds ?? [])),
     db.select().from(staffShifts),
     db.select().from(staffBreaks),
     db.select().from(staffAbsences).where(and(lt(staffAbsences.startAt, to), gt(staffAbsences.endAt, from))),
@@ -59,7 +62,7 @@ export async function loadAvailability(
     closedHolidays: new Set(holidayRows.map((h) => h.date)),
     exceptions: exceptions.map((e) => ({ ...toRange(e), kind: e.kind, staffId: e.staffId })),
     staff: staffRows
-      .filter((s) => serviceIds.every((id) => skills.some((k) => k.staffId === s.id && k.serviceId === id)))
+      .filter((s) => (serviceIds ?? []).every((id) => skills.some((k) => k.staffId === s.id && k.serviceId === id)))
       .map((s) => ({
         id: s.id,
         shifts: shifts.filter((r) => r.staffId === s.id),

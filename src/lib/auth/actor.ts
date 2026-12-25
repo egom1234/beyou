@@ -5,14 +5,7 @@ import { cache } from "react";
 import { type Db, getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { auth } from ".";
-import { type Actor, can, type Permission } from "./permissions";
-
-export class ForbiddenError extends Error {
-  constructor() {
-    super("No tienes permiso para hacer esto.");
-    this.name = "ForbiddenError";
-  }
-}
+import { type Actor, can, ForbiddenError, type Permission } from "./permissions";
 
 /** Role and status come from the database, so changes apply on the next request. */
 export async function loadActor(db: Db, userId: string, sessionVersion: number): Promise<Actor | null> {
@@ -31,7 +24,13 @@ export async function requireActor(): Promise<Actor> {
   return (await getActor()) ?? redirect("/admin/login");
 }
 
-/** Call at the start of every panel action and data loader. */
+/** For pages: people without the permission go back to the panel's home. */
+export async function requirePage(permission: Permission): Promise<Actor> {
+  const actor = await requireActor();
+  return can(actor.role, permission) ? actor : redirect("/admin");
+}
+
+/** For actions that only read. Writing actions use panelAction. */
 export async function requirePermission(permission: Permission): Promise<Actor> {
   const actor = await getActor();
   if (!actor || !can(actor.role, permission)) throw new ForbiddenError();

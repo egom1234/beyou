@@ -20,7 +20,7 @@ async function customerWrites(db: Db, contact: Contact, now: number) {
   const existing = await db.query.customers.findFirst({
     where: and(
       eq(customers.phone, contact.phone), eq(customers.email, contact.email),
-      sql`lower(${customers.name}) = lower(${contact.name})`, isNull(customers.anonymizedAt), isNull(customers.mergedIntoId),
+      sql`lower(${customers.name}) = lower(${contact.name})`, isNull(customers.anonymizedAt),
     ),
   });
   const customerId = existing?.id ?? crypto.randomUUID();
